@@ -1,0 +1,95 @@
+'use strict';
+
+const path = require('node:path');
+const express = require('express');
+const sql = require('mssql/msnodesqlv8');
+const { config, connectionString } = require('./db');
+const { HttpError } = require('./controllers/common');
+const accounts = require('./controllers/accounts');
+const students = require('./controllers/students');
+const classes = require('./controllers/classes');
+const reports = require('./controllers/reports');
+
+function createApp(pool) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    res.setHeader('Content-Security-Policy',
+      "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('X-Frame-Options', 'DENY');
+    next();
+  });
+  app.use(express.static(path.join(__dirname, 'public')));
+  app.use('/api', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin &&
+        req.headers.origin !== `${req.protocol}://${req.headers.host}`) {
+      throw new HttpError(403, 'Yêu cầu không hợp lệ.');
+    }
+    next();
+  }, express.json({ limit: '32kb' }));
+  app.get('/api/health', async (req, res) => {
+    const { recordset } = await pool.request().query('SELECT DB_NAME() AS dbName');
+    res.json({ ok: true, app: 'UniDesk', database: recordset[0].dbName });
+  });
+  accounts(app, pool);
+  students(app);
+  classes(app);
+  reports(app);
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Không tìm thấy chức năng.' }));
+  app.use(handleError);
+  return app;
+}
+
+function handleError(err, req, res, next) {
+  if (res.headersSent) return next(err);
+  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Dữ liệu gửi lên không hợp lệ.' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Dữ liệu gửi lên quá lớn.' });
+  // Chỉ hiển thị thông báo do nhóm định nghĩa bằng THROW.
+  if (err.number >= 51001 && err.number <= 51014) {
+    const status = { 51004: 404, 51007: 404, 51010: 400, 51011: 400, 51012: 403 }[err.number] || 409;
+    return res.status(status).json({ error: err.message.replace(/^.*\[SQL Server\]/, '') });
+  }
+  if ([2601, 2627].includes(err.number)) return res.status(409).json({ error: 'Mã hoặc tên đăng nhập đã tồn tại.' });
+  if (err.number === 547) return res.status(409).json({ error: 'Dữ liệu không hợp lệ hoặc đang được tham chiếu.' });
+  if (err.number === 1205) return res.status(409).json({ error: 'Dữ liệu đang được cập nhật. Vui lòng thử lại.' });
+  console.error(err.message);
+  res.status(500).json({ error: 'Máy chủ gặp lỗi. Vui lòng thử lại.' });
+}
+
+async function start() {
+  const pool = await new sql.ConnectionPool({ connectionString: connectionString() }).connect();
+  const url = `http://localhost:${config.port}`;
+  function ready() {
+    console.log(`UniDesk: ${url} · CSDL: ${config.dbName}`);
+    if (process.argv.includes('--open') && !process.env.QLSV_NO_OPEN) {
+      require('node:child_process').execFile('explorer.exe', [url]);
+    }
+  }
+  const server = createApp(pool).listen(config.port, '127.0.0.1');
+  server.once('listening', ready);
+  server.on('error', async err => {
+    await pool.close();
+    if (err.code === 'EADDRINUSE') {
+      const health = await fetch(`http://127.0.0.1:${config.port}/api/health`, { signal: AbortSignal.timeout(2000) })
+        .then(r => r.json()).catch(() => null);
+      if (health?.app === 'UniDesk' && health.ok && health.database === config.dbName) return ready();
+    }
+    console.error('Không thể mở cổng:', err.message);
+    process.exitCode = 1;
+  });
+  function shutdown() {
+    server.close(() => pool.close());
+  }
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+module.exports = { createApp, HttpError };
+if (require.main === module) start().catch(err => {
+  console.error('Không thể khởi động:', err.message, 'Hãy kiểm tra cấu hình và chạy node setup.js.');
+  process.exitCode = 1;
+});
