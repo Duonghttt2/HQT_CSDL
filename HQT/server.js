@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('node:crypto');
 const path = require('node:path');
 const express = require('express');
 const sql = require('mssql/msnodesqlv8');
@@ -10,6 +11,8 @@ const students = require('./controllers/students');
 const classes = require('./controllers/classes');
 const reports = require('./controllers/reports');
 
+const APP_ID = crypto.createHash('sha256').update(path.resolve(__dirname).toLowerCase()).digest('hex').slice(0, 16);
+
 function createApp(pool) {
   const app = express();
   app.disable('x-powered-by');
@@ -19,6 +22,7 @@ function createApp(pool) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
     res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-App-Id', APP_ID);
     next();
   });
   app.use(express.static(path.join(__dirname, 'public')));
@@ -74,9 +78,11 @@ async function start() {
   server.on('error', async err => {
     await pool.close();
     if (err.code === 'EADDRINUSE') {
-      const health = await fetch(`http://127.0.0.1:${config.port}/api/health`, { signal: AbortSignal.timeout(2000) })
-        .then(r => r.json()).catch(() => null);
-      if (health?.app === 'UniDesk' && health.ok && health.database === config.dbName) return ready();
+      // Chỉ tái dùng server đang chạy nếu đúng thư mục dự án này (tránh bản cũ sau khi đổi tên thư mục).
+      const res = await fetch(`http://127.0.0.1:${config.port}/api/health`, { signal: AbortSignal.timeout(2000) }).catch(() => null);
+      const health = res ? await res.json().catch(() => null) : null;
+      if (health?.app === 'UniDesk' && health.ok && health.database === config.dbName && res.headers.get('x-app-id') === APP_ID) return ready();
+      console.error(`Cổng ${config.port} đang bị một bản UniDesk cũ ở thư mục khác hoặc chương trình khác giữ. Hãy đóng cửa sổ lệnh cũ rồi chạy lại.`);
     }
     console.error('Không thể mở cổng:', err.message);
     process.exitCode = 1;
