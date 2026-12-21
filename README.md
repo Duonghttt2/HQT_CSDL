@@ -4,7 +4,7 @@ Bài tập lớn môn **Hệ quản trị cơ sở dữ liệu** (nhóm 5 ngư�
 
 > **Thành viên nhóm mới bắt đầu:** làm theo **mục 1 → 8** để cài, chạy web, mở CSDL và tạo sơ đồ quan hệ. Các mục **10 → 12** dành cho báo cáo và phát triển thêm.
 
-> **Ôn vấn đáp:** mở [hướng dẫn 12 tệp SQL và câu hỏi cho 5 thành viên](HQT/database/README.md), [sơ đồ quan hệ](HQT/docs/erd-unidesk.svg) và [9 truy vấn đối chiếu](HQT/database/demo.sql).
+> **Ôn vấn đáp:** mở [hướng dẫn 12 tệp SQL và câu hỏi cho 5 thành viên](HQT/database/README.md), [sơ đồ quan hệ](HQT/docs/erd-unidesk.svg) và [10 truy vấn đối chiếu](HQT/database/demo.sql).
 
 ---
 
@@ -251,7 +251,7 @@ Mở SSMS, kết nối đúng server và CSDL tại [api/health](http://localhos
 | TV4 · Stored Procedure | [usp_GhiDanhSinhVien](HQT/database/TV4_Procedure.sql) | `daotao` thêm hồ sơ `SVTEST`, chọn ngành `CNTT`. Ghi danh vào `CSDL-01`. Sinh viên này không còn trong danh sách được ghi danh cùng môn và kỳ. |
 | TV5 · Function | [fn_TinhTongKet](HQT/database/TV5_Function.sql) | `GV01` mở `CSDL-01` và lưu điểm `8` và `7` cho `SVTEST`. Xem **Kết quả học tập**: tổng kết `7,4`, trạng thái **Đạt**. `GV02` không xem hay sửa được điểm lớp này. |
 
-TV1 đặt các lệnh điều khiển giao dịch trong thủ tục `usp_ChuyenLop`. Thủ tục này gọi phần ghi danh của TV4, `COMMIT` khi thành công và `ROLLBACK` nếu có lỗi. Ngoài 5 phần chính, TV2 có thêm `vw_LichSuSuaDiem` và TV3 có thêm `trg_LichSuSuaDiem`. Tổng cộng có **2 View, 1 Function, 2 Trigger và 2 thủ tục** của UniDesk. [Phân quyền](HQT/database/permissions.sql) (3 vai trò SQL, quyền theo bảng/cột, `EXECUTE AS USER` + `SESSION_CONTEXT`) là phần chung.
+TV1 đặt các lệnh điều khiển giao dịch trong thủ tục `usp_ChuyenLop`. Thủ tục này gọi phần ghi danh của TV4, `COMMIT` khi thành công và `ROLLBACK` nếu có lỗi. Ngoài 5 phần chính, TV2 có thêm `vw_LichSuSuaDiem` và TV3 có thêm `trg_LichSuSuaDiem`. Tổng cộng có **2 View, 2 Function, 2 Trigger và 2 thủ tục** của UniDesk. [Phân quyền](HQT/database/permissions.sql) (3 vai trò SQL, quyền theo bảng/cột, `EXECUTE AS USER` + `SESSION_CONTEXT`) là phần chung.
 
 ---
 

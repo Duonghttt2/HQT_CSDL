@@ -24,19 +24,24 @@ ORDER BY BangThamChieu, KhoaNgoai;
 SELECT dbo.fn_TinhTongKet(8, 7) AS Diem74, dbo.fn_TinhTongKet(0, 0) AS Diem0,
        dbo.fn_TinhTongKet(4.95, 4.95) AS Diem50, dbo.fn_TinhTongKet(8, NULL) AS ChuaDu;
 
--- 4. TV2 + TV1: so sánh lớp và mã ghi danh sau COMMIT hoặc ROLLBACK.
+-- 4. TV5: xếp loại theo tổng kết; chưa đủ điểm thì trả "chuaDu".
+SELECT dbo.fn_XepLoaiKetQua(dbo.fn_TinhTongKet(8, 7)) AS Dat,
+       dbo.fn_XepLoaiKetQua(dbo.fn_TinhTongKet(4, 4)) AS ChuaDat,
+       dbo.fn_XepLoaiKetQua(dbo.fn_TinhTongKet(8, NULL)) AS ChuaDu;
+
+-- 5. TV2 + TV1: so sánh lớp và mã ghi danh sau COMMIT hoặc ROLLBACK.
 SELECT HocKyId, MaSinhVien, HoTen, GhiDanhId, LopHocPhan, DiemQuaTrinh, DiemThi, TongKet
 FROM dbo.vw_DanhSachLopHocPhan
 WHERE LopHocPhan IN (N'CSDL-01', N'CSDL-02')
   AND MaSinhVien IN (N'SV240001', N'SV240005', N'SV240006', N'SVTEST')
 ORDER BY HocKyId, MaSinhVien;
 
--- 5. TV3 + TV4: lớp trống phải có sĩ số bằng 0. Đối chiếu sau khi sửa sức chứa hoặc ghi danh.
+-- 6. TV3 + TV4: lớp trống phải có sĩ số bằng 0. Đối chiếu sau khi sửa sức chứa hoặc ghi danh.
 SELECT l.HocKyId, l.MaLopHocPhan, l.SiSoToiDa, COUNT(g.GhiDanhId) AS SiSo, l.SiSoToiDa - COUNT(g.GhiDanhId) AS ConTrong
 FROM dbo.LopHocPhan l LEFT JOIN dbo.GhiDanh g ON g.LopHocPhanId = l.LopHocPhanId
 GROUP BY l.HocKyId, l.LopHocPhanId, l.MaLopHocPhan, l.SiSoToiDa ORDER BY l.MaLopHocPhan;
 
--- 6. Quyền cấp cho từng vai trò. Cot = NULL là quyền trên toàn đối tượng.
+-- 7. Quyền cấp cho từng vai trò. Cot = NULL là quyền trên toàn đối tượng.
 SELECT r.name AS VaiTro, u.name AS NguoiDung, p.permission_name AS Quyen,
        OBJECT_NAME(p.major_id) AS DoiTuong, COL_NAME(p.major_id, p.minor_id) AS Cot
 FROM sys.database_role_members rm
@@ -46,15 +51,15 @@ JOIN sys.database_permissions p ON p.grantee_principal_id = r.principal_id
 WHERE r.name IN (N'rl_QuanTri', N'rl_DaoTao', N'rl_GiangVien') AND p.class = 1
 ORDER BY VaiTro, DoiTuong, Quyen, Cot;
 
--- 7. Số hồ sơ theo ngành, kể cả ngành chưa có sinh viên.
+-- 8. Số hồ sơ theo ngành, kể cả ngành chưa có sinh viên.
 SELECT n.MaNganh, n.TenNganh, COUNT(s.SinhVienId) AS SoSinhVien
 FROM dbo.Nganh n LEFT JOIN dbo.SinhVien s ON s.NganhId = n.NganhId
 GROUP BY n.NganhId, n.MaNganh, n.TenNganh ORDER BY n.MaNganh;
 
--- 8. Lần nhập điểm đầu tiên không phải là lần sửa.
+-- 9. Lần nhập điểm đầu tiên không phải là lần sửa.
 SELECT TOP (30) * FROM dbo.vw_LichSuSuaDiem ORDER BY LichSuSuaDiemId DESC;
 
--- 9. Mỗi dòng của view là một lượt ghi danh. Có một điểm thành phần vẫn chưa đủ tính tổng kết.
+-- 10. Mỗi dòng của view là một lượt ghi danh. Có một điểm thành phần vẫn chưa đủ tính tổng kết.
 SELECT COUNT(DISTINCT SinhVienId) AS SinhVienDaGhiDanh, COUNT(*) AS LuotGhiDanh,
        COUNT(CASE WHEN DiemQuaTrinh IS NOT NULL OR DiemThi IS NOT NULL THEN 1 END) AS CoBanGhiDiem,
        COUNT(TongKet) AS DuDiem, COUNT(*) - COUNT(TongKet) AS ChuaDuDiem,

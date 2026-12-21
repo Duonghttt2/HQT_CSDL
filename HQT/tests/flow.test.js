@@ -98,7 +98,8 @@ test('tên khóa chính và khóa ngoại khớp ở cả 13 quan hệ', checkKe
 test('demo.sql: đối chiếu đối tượng, khóa ngoại và số liệu trước khi diễn tập', async () => {
   const demo = fs.readFileSync(path.join(__dirname, '../database/demo.sql'), 'utf8');
   const { recordsets } = await pool.request().query(demo);
-  assert.equal(recordsets[0].length, 7);
+  assert.equal(recordsets.length, 10);
+  assert.equal(recordsets[0].length, 8);
   assert.equal(recordsets[1].length, 13);
   assert.deepEqual(recordsets.at(-1)[0], {
     SinhVienDaGhiDanh: 114, LuotGhiDanh: 159, CoBanGhiDiem: 125,
@@ -170,11 +171,13 @@ test('nâng cấp từ Id giữ nguyên các lượt ghi danh, điểm và liên
 
 test('TV5 + TV2: điểm SQL và danh sách lớp giữ cả người chưa có điểm', async () => {
   const { recordset } = await pool.request().query(`
-    SELECT dbo.fn_TinhTongKet(qt, thi) AS score
+    SELECT dbo.fn_TinhTongKet(qt, thi) AS score,
+           dbo.fn_XepLoaiKetQua(dbo.fn_TinhTongKet(qt, thi)) AS label
     FROM (VALUES (1,8,7), (2,0,10), (3,10,0), (4,4.9,5), (5,5,5), (6,4.5,5),
                  (7,9,7), (8,NULL,7), (9,8,NULL), (10,NULL,NULL), (11,4.95,4.95), (12,0,0)) d(n,qt,thi)
     ORDER BY n`);
   assert.deepEqual(recordset.map(r => r.score), [7.4, 6, 4, 5, 5, 4.8, 7.8, null, null, null, 5, 0]);
+  assert.deepEqual(recordset.map(r => r.label), ['dat', 'dat', 'chuaDat', 'dat', 'dat', 'chuaDat', 'dat', 'chuaDu', 'chuaDu', 'chuaDu', 'dat', 'chuaDat']);
   const rows = (await pool.request().query(`
     SELECT MaSinhVien, Nganh, TongKet FROM dbo.vw_DanhSachLopHocPhan
     WHERE LopHocPhan = N'CSDL-01' ORDER BY MaSinhVien`)).recordset;

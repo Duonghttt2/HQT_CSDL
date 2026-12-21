@@ -17,13 +17,13 @@ Các tệp là mã nguồn dùng chung cho một CSDL. `Chay-Web.cmd` gọi [set
 | [TV2_View.sql](TV2_View.sql) | Hai view: danh sách lớp và lịch sử điểm | TV2: giải thích phép nối và phạm vi xem |
 | [TV3_Trigger.sql](TV3_Trigger.sql) | Hai trigger: bảo vệ lớp và ghi lịch sử sửa điểm | TV3: phân biệt dữ liệu cũ, mới |
 | [TV4_Procedure.sql](TV4_Procedure.sql) | Thủ tục ghi danh | TV4: điều kiện và xử lý hai yêu cầu đồng thời |
-| [TV5_Function.sql](TV5_Function.sql) | Hàm tính điểm tổng kết | TV5: tính tay và giải thích `NULL` |
+| [TV5_Function.sql](TV5_Function.sql) | Hai hàm: tính điểm tổng kết và xếp loại | TV5: tính tay, giải thích `NULL` và ngưỡng 5 |
 | [permissions.sql](permissions.sql) | Tạo vai trò, người dùng CSDL và cấp quyền | **Cả nhóm:** ai được làm gì, giới hạn ở đâu |
 | [demo.sql](demo.sql) | Chín truy vấn chỉ đọc để đối chiếu với web | **Cả nhóm:** chạy trước và sau thao tác |
 | [upgrade.sql](upgrade.sql) | Nâng cấp bản còn bảng `KetQua` sang `KetQuaHocTap` và các cột mới | Biết mục đích; để bộ cài xử lý |
 | [simplify.sql](simplify.sql) | Chuyển sinh viên sang ngành, bỏ lớp hành chính và bảng môn theo ngành cũ | Biết nguy cơ mất thông tin cũ; không chạy riêng |
 
-**Cần phân biệt:** 5 tệp TV tạo **7 đối tượng nghiệp vụ**: 2 thủ tục, 2 view, 2 trigger, 1 hàm. `TRANSACTION` là một nhóm thao tác được hoàn tất hoặc hoàn tác cùng nhau. TV1 đặt giao dịch trong thủ tục `usp_ChuyenLop`. SSMS còn có thể tạo `sysdiagrams` và các thủ tục hỗ trợ sơ đồ; chúng không thuộc bài của nhóm.
+**Cần phân biệt:** 5 tệp TV tạo **8 đối tượng nghiệp vụ**: 2 thủ tục, 2 view, 2 trigger, 2 hàm. `TRANSACTION` là một nhóm thao tác được hoàn tất hoặc hoàn tác cùng nhau. TV1 đặt giao dịch trong thủ tục `usp_ChuyenLop`. SSMS còn có thể tạo `sysdiagrams` và các thủ tục hỗ trợ sơ đồ; chúng không thuộc bài của nhóm.
 
 **Trình tự cài mới** trong `setup.js`: `schema` → `TV5` → `TV2` → `TV3` → `TV4` → `TV1` → `permissions` → `seed` → `catalog-sample`. TV2 gọi hàm TV5. TV1 gọi thủ tục TV4. Khi chạy lại, bộ cài cập nhật đối tượng và quyền; dữ liệu mẫu chỉ được nạp khi chưa có giá trị tự tăng đã cấp cho bảng nghiệp vụ. `demo.sql` do nhóm tự chạy trong SSMS.
 
@@ -31,7 +31,7 @@ Các tệp là mã nguồn dùng chung cho một CSDL. `Chay-Web.cmd` gọi [set
 
 | Tệp | Chương | Khái niệm cần nói |
 |---|---|---|
-| TV5 | 15 · Stored Procedures, Functions, and Triggers | `CREATE FUNCTION`, kiểu trả về, `NULL` lan truyền qua phép tính |
+| TV5 | 15 · Stored Procedures, Functions, and Triggers | `CREATE FUNCTION`, kiểu trả về, `CASE`, `NULL` lan truyền qua phép tính |
 | TV2 | 13 · How to Work with Views | `CREATE VIEW`, `JOIN`/`LEFT JOIN`, view tự lọc theo người xem |
 | TV3 | 15 · Stored Procedures, Functions, and Triggers | `AFTER UPDATE`, `inserted`/`deleted`, `UPDATE()`, `THROW` |
 | TV4 | 15 + 16 · Transactions and Locking | tham số, `IF EXISTS`, `BEGIN TRANSACTION`, `TRY/CATCH`, `UPDLOCK`/`HOLDLOCK` |
@@ -116,27 +116,29 @@ Mở [TV4](TV4_Procedure.sql). `usp_GhiDanhSinhVien` nhận `@SinhVienId` và `@
 
 **Hỏi sâu:** Vì sao cần khóa cả sinh viên lẫn lớp? `UPDLOCK` yêu cầu khóa cập nhật khi đọc, `HOLDLOCK` áp dụng cách ly `SERIALIZABLE` cho bảng được chỉ định trong giao dịch. Khóa theo sinh viên giúp hai yêu cầu xếp cùng người vào hai lớp không cùng vượt qua kiểm tra trùng môn. Khóa theo lớp giúp hai sinh viên không cùng lấy chỗ cuối. Yêu cầu chờ sẽ kiểm tra lại dữ liệu sau khi yêu cầu trước hoàn tất. Xem hai ca chạy đồng thời trong [flow.test.js](../tests/flow.test.js).
 
-### TV5 · Hàm: vì sao điểm 0 khác thiếu điểm?
+### TV5 · Hai hàm: vì sao điểm 0 khác thiếu điểm?
 
-Mở [TV5](TV5_Function.sql). Hàm vô hướng nhận hai số `DECIMAL(4,2)`, trả một số `DECIMAL(3,1)` hoặc `NULL`. Công thức `ROUND(0.4 × quá trình + 0.6 × thi, 1)`: 8 và 7 cho 7,4; 0 và 10 cho 6,0; 8 và `NULL` cho `NULL`. Với 4,95 và 4,95, kết quả làm tròn là 5,0.
+Mở [TV5](TV5_Function.sql). `fn_TinhTongKet` là hàm vô hướng nhận hai số `DECIMAL(4,2)`, trả một số `DECIMAL(3,1)` hoặc `NULL`. Công thức `ROUND(0.4 × quá trình + 0.6 × thi, 1)`: 8 và 7 cho 7,4; 0 và 10 cho 6,0; 8 và `NULL` cho `NULL`. Với 4,95 và 4,95, kết quả làm tròn là 5,0.
 
-**Hỏi sâu:** Hàm có quyết định đỗ/trượt không? Hàm chỉ tính tổng kết. [Model báo cáo](../models/reports.js) xét ngưỡng 5 trên kết quả đã làm tròn. `AVG(TongKet)` bỏ qua `NULL` nhưng tính cả 0. Thay `NULL` bằng 0 sẽ làm sai trung bình và số lượt chưa đạt.
+`fn_XepLoaiKetQua` nhận tổng kết và trả `chuaDu` khi `NULL`, `dat` khi từ 5 trở lên, còn lại `chuaDat`. Hàm thứ hai chỉ là một `CASE`, nhưng giúp web và báo cáo dùng chung một ngưỡng đỗ.
+
+**Hỏi sâu:** Hàm nào quyết định đỗ/trượt? `fn_TinhTongKet` chỉ tính điểm; `fn_XepLoaiKetQua` xét ngưỡng 5 trên kết quả đã làm tròn. [Model báo cáo](../models/reports.js) gọi cả hai trong một câu `SELECT`. `AVG(TongKet)` bỏ qua `NULL` nhưng tính cả 0. Thay `NULL` bằng 0 sẽ làm sai trung bình và số lượt chưa đạt.
 
 ## 4. Diễn tập trên web và SSMS
 
 1. Xem [API kiểm tra kết nối](http://localhost:5186/api/health). Chọn đúng **server và tên CSDL** trong SSMS, mặc định `.\SQLEXPRESS` → `QLSV_BTL`. `QLSV` hoặc LocalDB có thể chứa bản cũ. Mở [demo.sql](demo.sql), bấm **Execute**. Tệp này chỉ đọc. Các thao tác trên web sẽ ghi dữ liệu, nên dùng [CSDL diễn tập riêng](../../README.md#11-cấu-trúc-mã-nguồn-và-thay-đổi-csdl) nếu muốn giữ nguyên bộ mẫu chính.
-2. Đọc kết quả theo thứ tự: **1** đối tượng, **2** khóa ngoại, **3** hàm, **4** sinh viên mẫu, **5** sĩ số, **6** quyền, **7** số hồ sơ theo ngành, **8** lịch sử, **9** thống kê. Bảng 8 trống lúc mới cài là đúng. Bảng 1, 2 và 6 đọc danh mục hệ thống (`sys.*`) để kiểm tra đối tượng, khóa ngoại và quyền; không cần thuộc cú pháp, chỉ cần đọc kết quả.
-3. Trên bộ mẫu mới, dùng tài khoản có quyền xem toàn trường trong SSMS. Bảng 9 có **114 sinh viên đã ghi danh, 159 lượt, 125 lượt đủ điểm, 34 lượt chưa đủ**. Kiểm tra `105 đạt + 20 chưa đạt = 125`. Số người đã ghi danh có thể thấp hơn số hồ sơ nếu có người chưa vào lớp nào. Nếu đã thao tác thử, các số này thay đổi; hãy kiểm tra `Đạt + Chưa đạt = Dư điểm` thay vì nhớ số cố định.
+2. Đọc kết quả theo thứ tự: **1** đối tượng, **2** khóa ngoại, **3** hàm tính tổng kết, **4** hàm xếp loại, **5** sinh viên mẫu, **6** sĩ số, **7** quyền, **8** số hồ sơ theo ngành, **9** lịch sử, **10** thống kê. Bảng 9 trống lúc mới cài là đúng. Bảng 1, 2 và 7 đọc danh mục hệ thống (`sys.*`) để kiểm tra đối tượng, khóa ngoại và quyền; không cần thuộc cú pháp, chỉ cần đọc kết quả.
+3. Trên bộ mẫu mới, dùng tài khoản có quyền xem toàn trường trong SSMS. Bảng 10 có **114 sinh viên đã ghi danh, 159 lượt, 125 lượt đủ điểm, 34 lượt chưa đủ**. Kiểm tra `105 đạt + 20 chưa đạt = 125`. Số người đã ghi danh có thể thấp hơn số hồ sơ nếu có người chưa vào lớp nào. Nếu đã thao tác thử, các số này thay đổi; hãy kiểm tra `Đạt + Chưa đạt = Dư điểm` thay vì nhớ số cố định.
 
 | Bước | Thao tác trên bản diễn tập | Dự đoán rồi chạy lại `demo.sql` |
 |---|---|---|
-| TV2 + TV5 | Xem `SV240001` và `SV240005` ở `CSDL-01` | Bảng 4: một người chưa có điểm, người kia 7,4. Bảng 5: lớp 34/40, `CSDL-02` là 0/1. |
-| TV1 | `daotao` chuyển `SV240001` sang `CSDL-02`, thử chuyển tiếp `SV240006` | Bảng 4–5: lần hai báo đầy, `SV240006` vẫn có `GhiDanhId = 6`. Sĩ số 33 và 1. Tổng lượt vẫn 159. |
-| TV3 | `daotao` giảm sức chứa `CSDL-01` xuống 30 | Bị từ chối vì 33 > 30. Bảng 5 vẫn ghi sức chứa 40. |
-| TV4 | `daotao` thêm sinh viên `SVTEST`, ngành CNTT, rồi ghi danh vào `CSDL-01` | Bảng 5: 34/40. Bảng 9: 160 lượt, 35 chưa đủ điểm. |
-| TV5 + TV3 | `GV01` nhập quá trình 8 cho `SVTEST`, lưu; sau đó nhập thi 7, lưu và lưu lại y nguyên | Lần đầu có thêm dòng điểm nhưng chưa thêm tổng kết. Lần sau tổng kết 7,4. Bảng 8 chỉ có một lần sửa cho thao tác bổ sung điểm thi. |
+| TV2 + TV5 | Xem `SV240001` và `SV240005` ở `CSDL-01` | Bảng 5: một người chưa có điểm, người kia 7,4. Bảng 6: lớp 34/40, `CSDL-02` là 0/1. |
+| TV1 | `daotao` chuyển `SV240001` sang `CSDL-02`, thử chuyển tiếp `SV240006` | Bảng 5–6: lần hai báo đầy, `SV240006` vẫn có `GhiDanhId = 6`. Sĩ số 33 và 1. Tổng lượt vẫn 159. |
+| TV3 | `daotao` giảm sức chứa `CSDL-01` xuống 30 | Bị từ chối vì 33 > 30. Bảng 6 vẫn ghi sức chứa 40. |
+| TV4 | `daotao` thêm sinh viên `SVTEST`, ngành CNTT, rồi ghi danh vào `CSDL-01` | Bảng 6: 34/40. Bảng 10: 160 lượt, 35 chưa đủ điểm. |
+| TV5 + TV3 | `GV01` nhập quá trình 8 cho `SVTEST`, lưu; sau đó nhập thi 7, lưu và lưu lại y nguyên | Lần đầu có thêm dòng điểm nhưng chưa thêm tổng kết. Lần sau tổng kết 7,4. Bảng 9 chỉ có một lần sửa cho thao tác bổ sung điểm thi. |
 
-**Câu nối web với SQL:** “Khi bấm chuyển lớp, [giao diện](../public/js/classes.js) gọi `POST /api/classes/:id/transfer`. [Controller](../controllers/classes.js) kiểm tra quyền và đầu vào. [Model](../models/classes.js) gọi `usp_ChuyenLop`, thủ tục này gọi `usp_GhiDanhSinhVien`. Em dùng bảng 4 và 5 trong `demo.sql` để chứng minh kết quả.”
+**Câu nối web với SQL:** “Khi bấm chuyển lớp, [giao diện](../public/js/classes.js) gọi `POST /api/classes/:id/transfer`. [Controller](../controllers/classes.js) kiểm tra quyền và đầu vào. [Model](../models/classes.js) gọi `usp_ChuyenLop`, thủ tục này gọi `usp_GhiDanhSinhVien`. Em dùng bảng 5 và 6 trong `demo.sql` để chứng minh kết quả.”
 
 ## 5. Ôn trong ba buổi
 

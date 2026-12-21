@@ -26,6 +26,7 @@ GRANT SELECT ON dbo.Khoa TO rl_QuanTri, rl_DaoTao;
 GRANT UPDATE ON dbo.GiangVien (KhoaId) TO rl_QuanTri;
 GRANT SELECT ON dbo.vw_LichSuSuaDiem TO rl_DaoTao, rl_GiangVien;
 GRANT SELECT ON dbo.vw_DanhSachLopHocPhan TO rl_DaoTao, rl_GiangVien;
+GRANT EXECUTE ON OBJECT::dbo.fn_XepLoaiKetQua TO rl_DaoTao, rl_GiangVien;
 GRANT SELECT ON dbo.LopHocPhan TO rl_DaoTao, rl_GiangVien;
 GRANT SELECT ON dbo.MonHoc TO rl_DaoTao, rl_GiangVien;
 GRANT SELECT ON dbo.HocKy TO rl_DaoTao, rl_GiangVien;
