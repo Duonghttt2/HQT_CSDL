@@ -1,7 +1,5 @@
 -- UniDesk - dữ liệu mẫu (chạy một lần trên CSDL vừa tạo lược đồ).
 -- Mọi tài khoản mẫu dùng chung mật khẩu demo ghi trong README (dữ liệu giả lập).
-SET NOCOUNT ON;
-SET XACT_ABORT ON;
 SET DATEFORMAT ymd;
 BEGIN TRANSACTION;
 

@@ -1,6 +1,6 @@
 # UniDesk · Ghi chú kỹ thuật và kiểm tra tích hợp
 
-[Thiết kế và ERD](../specs/2026-12-20-quan-ly-sinh-vien-design.md) · [Cách chạy](../../../README.md) · [Phân công](../../../tasks/plan.md)
+[Thiết kế và ERD](../specs/2026-12-20-quan-ly-sinh-vien-design.md) · [Cách chạy](../../../../README.md) · [Phân công](../../../tasks/plan.md) · [Ôn vấn đáp](../../../database/README.md)
 
 ## Cấu trúc MVC
 

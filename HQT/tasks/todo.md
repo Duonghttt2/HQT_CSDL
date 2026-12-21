@@ -17,6 +17,7 @@
 ## Trước khi báo cáo
 
 - [ ] Điền tên, mã sinh viên và ca thực hành trong [bảng phân công](plan.md).
+- [ ] [Ôn vấn đáp](../database/README.md): mỗi người giải thích 13 khóa ngoại và dùng `demo.sql` chứng minh ít nhất một ca đúng, một ca lỗi.
 - [ ] Xác nhận với giảng viên cách tính phần Transaction được đóng gói trong `usp_ChuyenLop`.
 - [ ] Từng thành viên giải nén trên máy riêng, chạy `Chay-Web.cmd` và `npm.cmd test`.
 - [ ] Diễn tập theo [mục 6 đề cương](../docs/superpowers/specs/2026-12-20-quan-ly-sinh-vien-design.md), chụp kết quả truy vấn và màn hình tương ứng cho báo cáo.

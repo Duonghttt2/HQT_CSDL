@@ -11,8 +11,10 @@ function batches(text) {
   return text.split(/^\s*GO\s*$/gim).map(part => part.trim()).filter(Boolean);
 }
 
-async function runScript(connection, file) {
-  const text = fs.readFileSync(path.join(__dirname, 'database', file), 'utf8');
+async function runScript(connection, file, { alter = false } = {}) {
+  let text = fs.readFileSync(path.join(__dirname, 'database', file), 'utf8');
+  // Tệp SQL dùng CREATE như sách. Khi cài lại, đổi thành CREATE OR ALTER để giữ quyền.
+  if (alter) text = text.replace(/^CREATE\s+(PROCEDURE|VIEW|TRIGGER|FUNCTION)\b/gim, 'CREATE OR ALTER $1');
   for (const batch of batches(text)) {
     await connection.request().batch(batch);
   }
@@ -68,9 +70,10 @@ async function updateKeysAndObjects(pool, dbName, { upgrade, simplify }) {
     if (upgrade || simplify) await runScript(tx, 'schema.sql');
     if (upgrade) await runScript(tx, 'catalog-sample.sql');
     for (const file of ['TV5_Function.sql', 'TV2_View.sql', 'TV3_Trigger.sql',
-      'TV4_Procedure.sql', 'TV1_Transaction.sql', 'permissions.sql']) {
-      await runScript(tx, file);
+      'TV4_Procedure.sql', 'TV1_Transaction.sql']) {
+      await runScript(tx, file, { alter: true });
     }
+    await runScript(tx, 'permissions.sql');
     await tx.commit();
   } catch (err) {
     await tx.rollback();

@@ -117,7 +117,7 @@ Dùng một bản mẫu mới: 114 sinh viên, 7 lớp học phần, 159 ghi dan
 | 6 | `GV02` thử mở `#/class/1`. `daotao` lọc báo cáo của `SVTEST`, rồi chuyển sinh viên sang ngừng học | `GV02` bị từ chối. Báo cáo vẫn giữ ghi danh, tổng kết 7,4; sinh viên ngừng học không thể ghi danh môn mới. |
 | 7 | `admin` khóa `GV02` khi giảng viên đang đăng nhập ở cửa sổ riêng, sau đó mở khóa | Yêu cầu tiếp theo từ phiên cũ bị từ chối. Sau khi mở khóa, `GV02` phải đăng nhập lại. |
 
-Kiểm tra phần bổ sung bằng cách mở **Lịch sử sửa điểm**. Lần bổ sung điểm thi 7 phải hiện tên người sửa và thay đổi từ trống sang 7. Lưu lại cùng điểm không tạo bản ghi mới. Mở **Danh mục đào tạo** bằng tài khoản `daotao` để xem môn bắt buộc và tự chọn theo ngành.
+Kiểm tra phần bổ sung bằng cách mở **Lịch sử sửa điểm**. Lần bổ sung điểm thi 7 phải hiện tên người sửa và thay đổi từ trống sang 7. Lưu lại cùng điểm không tạo bản ghi mới. Mở **Danh mục đào tạo** bằng tài khoản `daotao` để xem các ngành, các môn cùng khoa phụ trách và các mốc thời gian của học kỳ.
 
 Chạy `npm.cmd test` để kiểm tra thêm các trường hợp đồng thời, sửa nhiều dòng, thay mã ghi danh và quyền SQL trong CSDL tạm. Lệnh này không thay đổi dữ liệu diễn tập.
 

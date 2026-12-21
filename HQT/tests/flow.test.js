@@ -3,6 +3,8 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const sql = require('mssql/msnodesqlv8');
 const { config, connectionString } = require('../db');
 const { prepare } = require('../setup');
@@ -92,6 +94,17 @@ async function checkKeys() {
 }
 
 test('tên khóa chính và khóa ngoại khớp ở cả 13 quan hệ', checkKeys);
+
+test('demo.sql: đối chiếu đối tượng, khóa ngoại và số liệu trước khi diễn tập', async () => {
+  const demo = fs.readFileSync(path.join(__dirname, '../database/demo.sql'), 'utf8');
+  const { recordsets } = await pool.request().query(demo);
+  assert.equal(recordsets[0].length, 7);
+  assert.equal(recordsets[1].length, 13);
+  assert.deepEqual(recordsets.at(-1)[0], {
+    SinhVienDaGhiDanh: 114, LuotGhiDanh: 159, CoBanGhiDiem: 125,
+    DuDiem: 125, ChuaDuDiem: 34, Dat: 105, ChuaDat: 20,
+  });
+});
 
 test('rút gọn 13 bảng giữ đúng ngành khi mã lớp khác mã ngành và hoàn tác nếu view lỗi', async () => {
   const snapshot = async () => (await pool.request().query(`

@@ -1,4 +1,4 @@
--- Phân quyền trong CSDL hiện tại. Không tạo LOGIN, không đặt mật khẩu SQL trên máy thành viên.
+-- Phân quyền (Murach ch. 17). Không tạo LOGIN, không đặt mật khẩu SQL trên máy thành viên.
 IF DATABASE_PRINCIPAL_ID(N'rl_QuanTri') IS NULL CREATE ROLE rl_QuanTri;
 IF DATABASE_PRINCIPAL_ID(N'rl_DaoTao') IS NULL CREATE ROLE rl_DaoTao;
 IF DATABASE_PRINCIPAL_ID(N'rl_GiangVien') IS NULL CREATE ROLE rl_GiangVien;
