@@ -47,7 +47,8 @@ async function report(query, filters, isStaff) {
     INTO #BangDiem FROM dbo.vw_DanhSachLopHocPhan
     WHERE (@gvId IS NULL OR GiangVienId = @gvId) AND (@term IS NULL OR HocKyId = @term)
       AND (@section IS NULL OR LopHocPhanId = @section) AND (@student IS NULL OR SinhVienId = @student);
-    SELECT * FROM #BangDiem ORDER BY NamBatDau DESC, SoHocKy DESC, LopHocPhan, MaSinhVien;
+    SELECT *, dbo.fn_XepLoaiKetQua(TongKet) AS XepLoai
+    FROM #BangDiem ORDER BY NamBatDau DESC, SoHocKy DESC, LopHocPhan, MaSinhVien;
     SELECT ${totals} FROM #BangDiem;
     DROP TABLE #BangDiem;`, filters);
   return { terms, sections, students, rows, summary: summary[0] };
