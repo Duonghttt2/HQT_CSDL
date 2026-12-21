@@ -19,6 +19,10 @@ ORDER BY BangThamChieu, KhoaNgoai;
 SELECT dbo.fn_TinhTongKet(8, 7) AS Diem74, dbo.fn_TinhTongKet(0, 0) AS Diem0,
        dbo.fn_TinhTongKet(4.95, 4.95) AS Diem50, dbo.fn_TinhTongKet(8, NULL) AS ChuaDu;
 
+SELECT dbo.fn_XepLoaiKetQua(dbo.fn_TinhTongKet(8, 7)) AS Dat,
+       dbo.fn_XepLoaiKetQua(dbo.fn_TinhTongKet(4, 4)) AS ChuaDat,
+       dbo.fn_XepLoaiKetQua(dbo.fn_TinhTongKet(8, NULL)) AS ChuaDu;
+
 -- TV2 + TV1: so sánh lớp và mã ghi danh sau COMMIT hoặc ROLLBACK.
 SELECT MaSinhVien, HoTen, GhiDanhId, LopHocPhan, DiemQuaTrinh, DiemThi, TongKet
 FROM dbo.vw_DanhSachLopHocPhan

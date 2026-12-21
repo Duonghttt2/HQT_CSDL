@@ -23,7 +23,7 @@ module.exports = function registerReports(app) {
       rows: rows.map(r => ({
         maSinhVien: r.MaSinhVien, hoTen: r.HoTen, nganh: r.Nganh, lopHocPhan: r.LopHocPhan,
         monHoc: r.MonHoc, hocKy: termLabel(r), quaTrinh: r.DiemQuaTrinh, thi: r.DiemThi,
-        tongKet: r.TongKet, ketQua: gradeLabel(r.TongKet),
+        tongKet: r.TongKet, ketQua: r.XepLoai ?? gradeLabel(r.TongKet),
       })),
       summary: { passed, failed, pending, average },
       filters: { ...filters, sections, students, terms: terms.map(row => ({ id: row.id, text: termLabel(row) })) },
