@@ -119,7 +119,7 @@ function selectBox(options, value, { placeholder = null } = {}) {
   const el = h('select');
   if (placeholder !== null) el.appendChild(h('option', { value: '' }, placeholder));
   for (const opt of options) {
-    el.appendChild(h('option', { value: String(opt.id), selected: value !== null && Number(opt.id) === Number(value) }, opt.text));
+    el.appendChild(h('option', { value: String(opt.id), selected: value !== null && String(opt.id) === String(value) }, opt.text));
   }
   if (value === null && placeholder !== null) el.value = '';
   return el;
@@ -159,6 +159,7 @@ function navItems() {
     ['dashboard', 'Tổng quan', 'grid'],
     ['my-students', 'Sinh viên của tôi', 'people'],
     ['students', 'Hồ sơ sinh viên', 'person-vcard'],
+    ['catalog', 'Danh mục đào tạo', 'book'],
     ['classes', 'Lớp học phần', 'journal-bookmark'],
     ['reports', 'Kết quả học tập', 'bar-chart-line'],
     ['accounts', 'Tài khoản', 'person-gear'],
@@ -256,7 +257,7 @@ function renderLogin() {
     h('label', { for: 'password' }, 'Mật khẩu'),
     h('div', { class: 'input-icon' }, icon('lock'), password, reveal),
     submit,
-    h('div', { class: 'help' }, icon('shield-check'), 'Cổng thông tin dành cho giảng viên'));
+    h('div', { class: 'help' }, icon('shield-check'), 'Dành cho cán bộ và giảng viên nhà trường'));
 
   return h('main', { class: 'login' },
     h('div', { class: 'campus' }, brand(),

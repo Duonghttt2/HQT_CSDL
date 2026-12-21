@@ -1,19 +1,29 @@
 -- TV2: mỗi dòng tương ứng một ghi danh. LEFT JOIN giữ cả sinh viên chưa có điểm.
 CREATE OR ALTER VIEW dbo.vw_DanhSachLopHocPhan
 AS
-SELECT gd.Id AS GhiDanhId, gd.SinhVienId, s.MaSinhVien, s.HoTen,
-       hc.Ma AS LopHanhChinh, n.Ten AS Nganh, n.Id AS NganhId,
-       l.Id AS LopHocPhanId, l.Ma AS LopHocPhan, l.GiangVienId,
-       l.MonHocId, m.Ten AS MonHoc, l.HocKyId, h.Nam, h.Ky,
-       k.QuaTrinh, k.Thi, dbo.fn_TinhTongKet(k.QuaTrinh, k.Thi) AS TongKet
+SELECT gd.GhiDanhId, gd.SinhVienId, s.MaSinhVien, s.HoTen,
+       n.TenNganh AS Nganh, n.NganhId,
+       l.LopHocPhanId, l.MaLopHocPhan AS LopHocPhan, l.GiangVienId,
+       l.MonHocId, m.TenMonHoc AS MonHoc, l.HocKyId, h.NamBatDau, h.SoHocKy,
+       k.DiemQuaTrinh, k.DiemThi, k.NgayCapNhat, dbo.fn_TinhTongKet(k.DiemQuaTrinh, k.DiemThi) AS TongKet
 FROM dbo.GhiDanh gd
-JOIN dbo.SinhVien s ON s.Id = gd.SinhVienId
-JOIN dbo.LopHanhChinh hc ON hc.Id = s.LopHanhChinhId
-JOIN dbo.Nganh n ON n.Id = hc.NganhId
-JOIN dbo.LopHocPhan l ON l.Id = gd.LopHocPhanId
-JOIN dbo.MonHoc m ON m.Id = l.MonHocId
-JOIN dbo.HocKy h ON h.Id = l.HocKyId
-LEFT JOIN dbo.KetQua k ON k.GhiDanhId = gd.Id
+JOIN dbo.SinhVien s ON s.SinhVienId = gd.SinhVienId
+JOIN dbo.Nganh n ON n.NganhId = s.NganhId
+JOIN dbo.LopHocPhan l ON l.LopHocPhanId = gd.LopHocPhanId
+JOIN dbo.MonHoc m ON m.MonHocId = l.MonHocId
+JOIN dbo.HocKy h ON h.HocKyId = l.HocKyId
+LEFT JOIN dbo.KetQuaHocTap k ON k.GhiDanhId = gd.GhiDanhId
 WHERE USER_NAME() <> N'ud_giangvien'
    OR l.GiangVienId = TRY_CONVERT(INT, SESSION_CONTEXT(N'GiangVienId'));
+GO
+
+-- Chỉ hiển thị lịch sử của các lượt ghi danh mà người xem được phép đọc.
+CREATE OR ALTER VIEW dbo.vw_LichSuSuaDiem
+AS
+SELECT v.LopHocPhanId, v.GhiDanhId, v.MaSinhVien, v.HoTen, a.LichSuSuaDiemId,
+       a.DiemQuaTrinhCu, a.DiemThiCu, a.DiemQuaTrinhMoi, a.DiemThiMoi, a.ThoiDiemSua,
+       gv.HoTen AS NguoiSua, gv.MaGiangVien
+FROM dbo.LichSuSuaDiem a
+JOIN dbo.vw_DanhSachLopHocPhan v ON v.GhiDanhId = a.GhiDanhId
+LEFT JOIN dbo.GiangVien gv ON gv.TaiKhoanId = a.TaiKhoanId;
 GO

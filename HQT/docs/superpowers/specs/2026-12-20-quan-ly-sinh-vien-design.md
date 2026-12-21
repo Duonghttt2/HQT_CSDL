@@ -22,7 +22,7 @@ Các mốc dưới đây theo thứ tự phụ thuộc. Mỗi thành viên phụ
 | A. Đề cương | Cả nhóm | Điền tên, mã SV, ca thực hành; chốt vai trò, quy tắc điểm và kịch bản báo cáo | Có phạm vi, bảng phân công, ma trận quyền và sơ đồ dữ liệu sơ bộ để trình bày tuần 7 |
 | B. Dữ liệu chung | TV2 chủ trì; TV1–5 cùng duyệt | Chốt bảng, thuộc tính, khóa, kiểu dữ liệu, quy ước mã; TV4 chuẩn bị ca ghi danh, TV5 tính trước kết quả mẫu | Một bộ dữ liệu mẫu dùng xuyên suốt 5 phần; xác định được khóa nối từ sinh viên đến điểm |
 | C. Nền tảng | TV1 | Tạo máy chủ Node.js/Express phục vụ giao diện HTML/CSS/JS tĩnh, kết nối CSDL riêng, đăng nhập, đăng xuất, cấp và khóa tài khoản, kiểm tra quyền | Ba vai trò đăng nhập đúng; tài khoản bị khóa không dùng được; truy cập sai quyền bị chặn tại máy chủ |
-| D1. Hồ sơ | TV2 | Chuẩn bị khoa, ngành, lớp hành chính bằng SQL; thêm, sửa, tra cứu theo mã/tên, lọc theo lớp và cập nhật trạng thái sinh viên | Từ chối trùng mã SV, tìm đúng tên tiếng Việt, giữ lịch sử khi ngừng học |
+| D1. Hồ sơ | TV2 | Chuẩn bị khoa và ngành bằng SQL; thêm, sửa, tra cứu theo mã/tên, lọc theo ngành và cập nhật trạng thái sinh viên | Từ chối trùng mã SV, tìm đúng tên tiếng Việt, giữ lịch sử khi ngừng học |
 | D2. Giảng dạy | TV3 | Chuẩn bị môn, học kỳ bằng SQL; mở lớp học phần, đặt sức chứa và phân công | Cùng môn mở được hai lớp; mỗi giảng viên chỉ thấy lớp mình được giao |
 | E. Ghi danh | TV4 và TV1 | Ghi danh, gỡ, chuyển lớp, hiển thị danh sách và số chỗ | Chặn trùng, quá sức chứa, sai trạng thái; chuyển thất bại giữ nguyên ghi danh cũ |
 | F. Điểm và báo cáo | TV5 | Nhập và sửa điểm, tính tổng kết, tra cứu theo sinh viên/học kỳ, thống kê theo lớp học phần | Kết quả khớp phép tính tay; điểm trống khác 0; giảng viên khác không thể đọc hay sửa |
@@ -37,45 +37,55 @@ Quản trị viên và phòng đào tạo trong tài liệu này lần lượt c
 | Tác vụ | Quản trị viên | Phòng đào tạo | Giảng viên |
 |---|---|---|---|
 | Cấp, khóa tài khoản; gán vai trò | Có | Không | Không |
-| Hồ sơ SV | Không | Thêm, sửa, tìm, cập nhật trạng thái | Xem mã, tên, lớp hành chính trong danh sách lớp được giao |
+| Hồ sơ SV | Không | Thêm, sửa, tìm, cập nhật trạng thái | Xem mã, tên, ngành trong danh sách lớp được giao |
 | Mở lớp học phần và phân công | Không | Mở, sửa và phân công | Xem phân công của mình |
 | Ghi danh | Không | Thêm, gỡ, chuyển, xem | Xem danh sách lớp được giao |
+| Danh mục đào tạo | Không | Tra cứu ngành, môn học, lịch học kỳ | Không |
+| Lịch sử sửa điểm | Không | Xem toàn trường | Xem lớp được giao |
 | Điểm và báo cáo | Không | Xem toàn trường | Xem và nhập/sửa điểm lớp được giao |
 
 Giảng viên quản trị tạo tài khoản và hồ sơ giảng viên cùng giao dịch, chọn vai trò lúc cấp tài khoản. Tài khoản thiếu hồ sơ không đăng nhập được. Không cho đăng ký công khai hay tự khóa tài khoản. Khi nhập điểm, máy chủ đối chiếu tài khoản hiện tại với phân công và bản ghi ghi danh, kể cả khi thay mã trên URL hoặc trong biểu mẫu.
 
 ## 4. Mô hình dữ liệu
 
-**Lớp hành chính** (ví dụ CNTT01) tập hợp sinh viên cùng ngành, khóa. **Lớp học phần** (ví dụ CSDL-01) là một lần mở môn cụ thể trong học kỳ, có thể nhận sinh viên từ nhiều lớp hành chính. Điểm gắn với lần ghi danh để giữ được cả kết quả học lại.
+[Sơ đồ 11 bảng và 13 liên kết](../../erd-unidesk.svg)
+
+Mỗi sinh viên thuộc một **ngành**. Một **lớp học phần** (ví dụ CSDL-01) mở cho một môn trong một học kỳ và có thể nhận sinh viên từ nhiều ngành. Điểm gắn với từng lượt ghi danh để lưu được kết quả học lại.
 
 ```mermaid
 erDiagram
-    Khoa ||--o{ Nganh : co
-    Nganh ||--o{ LopHanhChinh : co
-    LopHanhChinh ||--o{ SinhVien : quan_ly
-    TaiKhoan ||--o| GiangVien : lien_ket
-    GiangVien ||--o{ LopHocPhan : day
-    MonHoc ||--o{ LopHocPhan : mo
-    HocKy ||--o{ LopHocPhan : to_chuc
-    SinhVien ||--o{ GhiDanh : tham_gia
-    LopHocPhan ||--o{ GhiDanh : tiep_nhan
-    GhiDanh ||--o| KetQua : co
+    Khoa ||--o{ Nganh : KhoaId
+    Khoa |o--o{ GiangVien : KhoaId
+    Khoa |o--o{ MonHoc : KhoaId
+    Nganh ||--o{ SinhVien : NganhId
+    TaiKhoan ||--o| GiangVien : TaiKhoanId
+    GiangVien ||--o{ LopHocPhan : GiangVienId
+    MonHoc ||--o{ LopHocPhan : MonHocId
+    HocKy ||--o{ LopHocPhan : HocKyId
+    SinhVien ||--o{ GhiDanh : SinhVienId
+    LopHocPhan ||--o{ GhiDanh : LopHocPhanId
+    GhiDanh ||--o| KetQuaHocTap : GhiDanhId
+    KetQuaHocTap ||--o{ LichSuSuaDiem : GhiDanhId
+    TaiKhoan |o--o{ LichSuSuaDiem : TaiKhoanId
 ```
 
-Mỗi thực thể tương ứng một bảng trong [schema.sql](../../../database/schema.sql). `TaiKhoan` lưu tên đăng nhập, mật khẩu đã băm bằng scrypt, vai trò và tình trạng khóa.
+Mỗi đường nối ghi tên cột khóa chính ở bảng bên trái và khóa ngoại cùng tên ở bảng bên phải. Ví dụ: `SinhVien.SinhVienId` được tham chiếu bởi `GhiDanh.SinhVienId`. Xem các ràng buộc trong [schema.sql](../../../database/schema.sql). `TaiKhoan` lưu tên đăng nhập, mật khẩu đã băm bằng scrypt, vai trò và tình trạng khóa.
 
 | Thực thể | Dữ liệu và ràng buộc chính |
 |---|---|
-| Khoa, Nganh, LopHanhChinh | Mỗi bảng có mã duy nhất, tên; ngành tham chiếu khoa, lớp tham chiếu ngành và có khóa tuyển sinh |
-| SinhVien | Mã SV duy nhất, họ tên, ngày sinh, email, lớp hành chính, trạng thái đang học/ngừng học |
-| GiangVien | Mã GV duy nhất, họ tên, email, mã tài khoản duy nhất |
-| MonHoc, HocKy | Mã môn duy nhất, tên, số tín chỉ dương; học kỳ duy nhất theo cặp năm học và kỳ |
-| LopHocPhan | Mã lớp duy nhất, môn, học kỳ, một giảng viên, sức chứa dương; không hạ dưới số đã ghi danh |
+| Khoa, Nganh | Mỗi khoa và ngành có mã duy nhất và tên. Mỗi ngành thuộc một khoa |
+| SinhVien | Mã SV duy nhất, họ tên, ngày sinh, email, ngành, trạng thái đang học, bảo lưu, thôi học, đã tốt nghiệp hoặc ngừng học |
+| GiangVien | Mã GV duy nhất, họ tên, email, mã tài khoản duy nhất, khoa công tác |
+| MonHoc, HocKy | Mã môn duy nhất, tên, số tín chỉ dương và khoa phụ trách. Học kỳ duy nhất theo cặp năm bắt đầu và số học kỳ, có ngày bắt đầu, kết thúc và hạn nhập điểm tùy chọn |
+| LopHocPhan | Mã lớp duy nhất trong từng học kỳ, môn, một giảng viên, trạng thái và sĩ số tối đa không dưới số đã ghi danh |
 | GhiDanh | Mã ghi danh, sinh viên, lớp học phần, thời điểm; duy nhất cặp sinh viên và lớp học phần |
-| KetQua | Mã ghi danh vừa là khóa chính vừa là khóa ngoại; điểm quá trình và điểm thi kiểu `decimal(4,2)`, cho phép trống, mỗi điểm từ 0 đến 10 |
+| KetQuaHocTap | `GhiDanhId` vừa là khóa chính vừa là khóa ngoại; điểm quá trình và điểm thi kiểu `decimal(4,2)`, mỗi điểm từ 0 đến 10, phải có ít nhất một điểm |
+| LichSuSuaDiem | Lượt ghi danh có kết quả, tài khoản sửa trên web, điểm cũ và mới, thời điểm sửa |
 
-**Quy tắc nghiệp vụ dùng để demo:**
+**Quy tắc nghiệp vụ dùng để demo**
 
+- Phòng đào tạo xem ngành và môn học và chủ động xếp lớp. Không có tài khoản hay thao tác tự phục vụ cho sinh viên.
+- Chỉ lớp đang mở cho phép thêm, gỡ, chuyển ghi danh. Lớp đã khóa ghi danh vẫn cho phép nhập điểm. Lớp đã kết thúc hoặc hủy đóng cả hai thao tác. Chỉ được hủy lớp trống. Hạn nhập điểm nếu có tính đến cuối ngày theo giờ Việt Nam.
 - Chỉ xếp sinh viên đang học. Một sinh viên học tối đa một lớp của cùng môn trong một học kỳ; học lại ở kỳ khác tạo lần ghi danh mới. Chỉ gỡ khi chưa có điểm thành phần. Đếm sĩ số từ ghi danh. Kiểm tra chỗ và ghi danh trong cùng giao dịch có kiểm soát đồng thời, kể cả hai yêu cầu tranh chỗ cuối.
 - Ngừng học chặn ghi danh mới và chuyển lớp. Ghi danh cũ vẫn tính vào sĩ số và thống kê, giảng viên vẫn được hoàn tất hoặc sửa điểm. Phòng đào tạo có thể chủ động gỡ ghi danh chưa có điểm. Điểm đã nhập được sửa thành giá trị hợp lệ khác, không được xóa về trống.
 - Chỉ chuyển sinh viên chưa có điểm sang lớp khác cùng môn và kỳ. Khi chuyển thành công, lớp mới có một ghi danh mới. Nếu thủ tục ghi danh thất bại, SQL Server khôi phục dòng cũ cùng mã và thời điểm.
@@ -84,12 +94,12 @@ Mỗi thực thể tương ứng một bảng trong [schema.sql](../../../databa
 
 ## 5. Phương án kỹ thuật
 
-Chạy trên Windows x64 với Node.js 22 trở lên, Express 5, SQL Server LocalDB và ODBC Driver 17/18. Chi tiết cài đặt trong [README](../../../README.md).
+Chạy trên Windows x64 với Node.js 22 trở lên, Express 5, SQL Server Express (mặc định `.\SQLEXPRESS`) và ODBC Driver 17/18. Chi tiết cài đặt trong [README](../../../../README.md).
 
 - **MVC:** `public/` hiển thị dữ liệu và gửi yêu cầu HTTP. `controllers/` kiểm tra đầu vào, phiên và quyền. `models/` dùng truy vấn tham số hóa, View, Function và thủ tục SQL. `server.js` khởi tạo Express, `db.js` giữ cấu hình, băm mật khẩu và chuẩn hóa điểm.
 - **Phiên:** cookie `HttpOnly`, `SameSite=Lax`; phiên trong bộ nhớ máy chủ tối đa 4 giờ. Từ chối yêu cầu ghi khác nguồn khi có `Origin`. Chính sách CSP giới hạn tài nguyên cùng nguồn. Sai mật khẩu 5 lần khóa 15 phút; khóa thủ công hoặc tạm thời đều thu hồi phiên.
 - **Phân quyền SQL Server:** `permissions.sql` tạo `rl_QuanTri`, `rl_DaoTao`, `rl_GiangVien` và các người dùng `WITHOUT LOGIN`. `ud_xacthuc` chỉ phục vụ xác thực. `models/query.js` chọn một người dùng cố định theo vai trò, chạy `EXECUTE AS USER`, rồi `REVERT`. Tài khoản web không phải tài khoản đăng nhập SQL Server.
-- **Phạm vi lớp:** Model đặt `SESSION_CONTEXT('GiangVienId')` từ phiên đã xác thực trên từng truy vấn. View lọc danh sách cho `ud_giangvien`; lệnh lưu điểm kiểm tra lại phân công, lớp và mã ghi danh trong cùng giao dịch. Quyền `INSERT`/`UPDATE` trên `KetQua` áp dụng ở mức bảng/cột. Không cấp người dùng SQL của ứng dụng cho giảng viên truy cập trực tiếp.
+- **Phạm vi lớp:** Model đặt `SESSION_CONTEXT('GiangVienId')` từ phiên đã xác thực trên từng truy vấn. View lọc danh sách cho `ud_giangvien`; lệnh lưu điểm kiểm tra lại phân công, lớp và mã ghi danh trong cùng giao dịch. Quyền `INSERT`/`UPDATE` trên `KetQuaHocTap` áp dụng ở mức bảng/cột. Không cấp người dùng SQL của ứng dụng cho giảng viên truy cập trực tiếp.
 - **Đồng thời:** `usp_GhiDanhSinhVien` giữ khóa `UPDLOCK, HOLDLOCK` trên sinh viên và lớp trong giao dịch. Khóa sinh viên ngăn nhận cùng người vào hai lớp cùng môn/kỳ. Khóa lớp bảo vệ chỗ cuối. Tài khoản đào tạo có quyền thực thi thủ tục, không được chèn trực tiếp vào `GhiDanh`.
 - **Cài đặt:** `node setup.js` tạo `QLSV_BTL` nếu cần, nạp mẫu khi khởi tạo và cập nhật đối tượng SQL. `npm.cmd test` dùng CSDL tạm riêng. Danh sách API và cách kiểm tra nằm trong [ghi chú kỹ thuật](../plans/2026-12-20-quan-ly-sinh-vien.md).
 
@@ -107,16 +117,18 @@ Dùng một bản mẫu mới: 114 sinh viên, 7 lớp học phần, 159 ghi dan
 | 6 | `GV02` thử mở `#/class/1`. `daotao` lọc báo cáo của `SVTEST`, rồi chuyển sinh viên sang ngừng học | `GV02` bị từ chối. Báo cáo vẫn giữ ghi danh, tổng kết 7,4; sinh viên ngừng học không thể ghi danh môn mới. |
 | 7 | `admin` khóa `GV02` khi giảng viên đang đăng nhập ở cửa sổ riêng, sau đó mở khóa | Yêu cầu tiếp theo từ phiên cũ bị từ chối. Sau khi mở khóa, `GV02` phải đăng nhập lại. |
 
+Kiểm tra phần bổ sung bằng cách mở **Lịch sử sửa điểm**. Lần bổ sung điểm thi 7 phải hiện tên người sửa và thay đổi từ trống sang 7. Lưu lại cùng điểm không tạo bản ghi mới. Mở **Danh mục đào tạo** bằng tài khoản `daotao` để xem môn bắt buộc và tự chọn theo ngành.
+
 Chạy `npm.cmd test` để kiểm tra thêm các trường hợp đồng thời, sửa nhiều dòng, thay mã ghi danh và quyền SQL trong CSDL tạm. Lệnh này không thay đổi dữ liệu diễn tập.
 
 ## 7. Phân công 5 phần SQL
 
-**Cả nhóm làm 5 đối tượng, mỗi thành viên phụ trách 1 đối tượng**. Các phần cùng minh họa quy trình quản lý lớp học phần.
+**Mỗi thành viên phụ trách một trong 5 phần chính.** Hai đối tượng bổ sung phục vụ kiểm tra lịch sử điểm. TV3 dùng `trg_LichSuSuaDiem` để ghi các thay đổi thực sự và cập nhật `NgayCapNhat`. TV2 dùng `vw_LichSuSuaDiem` để giới hạn lịch sử theo lớp. Các phần cùng minh họa quy trình quản lý lớp học phần.
 
 | Người | Loại | Nhiệm vụ | Cách chứng minh khi báo cáo |
 |---|---|---|---|
 | TV1 | Transaction | `usp_ChuyenLop` — chuyển sinh viên chưa có điểm giữa hai lớp cùng môn, cùng kỳ | Chuyển thành công thì `COMMIT`. Nếu ghi danh lớp mới thất bại do hết chỗ, `ROLLBACK` khôi phục ghi danh cũ. |
-| TV2 | View | `vw_DanhSachLopHocPhan` — danh sách sinh viên theo lớp học phần | Lọc theo mã lớp, đối chiếu mã SV, họ tên, lớp hành chính và sĩ số với web. |
+| TV2 | View | `vw_DanhSachLopHocPhan` — danh sách sinh viên theo lớp học phần | Lọc theo mã lớp, đối chiếu mã SV, họ tên, ngành và sĩ số với web. |
 | TV3 | Trigger | `trg_GiuSucChuaLop` — chặn giảm sức chứa dưới sĩ số | Thử giảm sức chứa `CSDL-01` xuống 30. Thử cả lệnh cập nhật nhiều lớp. |
 | TV4 | Stored Procedure | `usp_GhiDanhSinhVien` — ghi danh sinh viên đang học khi lớp còn chỗ | Thử ghi danh hợp lệ, trùng môn trong kỳ, lớp đầy và hai yêu cầu tranh chỗ cuối. |
 | TV5 | Function | `fn_TinhTongKet` — tính điểm 40% quá trình và 60% thi, làm tròn một chữ số | Điểm 8 và 7 cho 7,4; hai điểm 0 cho 0; thiếu một điểm trả `NULL`. |

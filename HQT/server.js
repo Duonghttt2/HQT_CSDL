@@ -36,12 +36,13 @@ function createApp(pool) {
   }, express.json({ limit: '32kb' }));
   app.get('/api/health', async (req, res) => {
     const { recordset } = await pool.request().query('SELECT DB_NAME() AS dbName');
-    res.json({ ok: true, app: 'UniDesk', database: recordset[0].dbName });
+    res.json({ ok: true, app: 'UniDesk', server: config.dbServer, database: recordset[0].dbName });
   });
   accounts(app, pool);
   students(app);
   classes(app);
   reports(app);
+  require('./controllers/catalog')(app);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Không tìm thấy chức năng.' }));
   app.use(handleError);
   return app;
@@ -53,7 +54,7 @@ function handleError(err, req, res, next) {
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Dữ liệu gửi lên không hợp lệ.' });
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Dữ liệu gửi lên quá lớn.' });
   // Chỉ hiển thị thông báo do nhóm định nghĩa bằng THROW.
-  if (err.number >= 51001 && err.number <= 51014) {
+  if (err.number >= 51001 && err.number <= 51018) {
     const status = { 51004: 404, 51007: 404, 51010: 400, 51011: 400, 51012: 403 }[err.number] || 409;
     return res.status(status).json({ error: err.message.replace(/^.*\[SQL Server\]/, '') });
   }
@@ -68,7 +69,7 @@ async function start() {
   const pool = await new sql.ConnectionPool({ connectionString: connectionString() }).connect();
   const url = `http://localhost:${config.port}`;
   function ready() {
-    console.log(`UniDesk: ${url} · CSDL: ${config.dbName}`);
+    console.log(`UniDesk: ${url} · SQL Server: ${config.dbServer} · CSDL: ${config.dbName}`);
     if (process.argv.includes('--open') && !process.env.QLSV_NO_OPEN) {
       require('node:child_process').execFile('explorer.exe', [url]);
     }
@@ -78,11 +79,12 @@ async function start() {
   server.on('error', async err => {
     await pool.close();
     if (err.code === 'EADDRINUSE') {
-      // Chỉ tái dùng server đang chạy nếu đúng thư mục dự án này (tránh bản cũ sau khi đổi tên thư mục).
+      // LocalDB và Express có thể có hai CSDL trùng tên.
       const res = await fetch(`http://127.0.0.1:${config.port}/api/health`, { signal: AbortSignal.timeout(2000) }).catch(() => null);
       const health = res ? await res.json().catch(() => null) : null;
-      if (health?.app === 'UniDesk' && health.ok && health.database === config.dbName && res.headers.get('x-app-id') === APP_ID) return ready();
-      console.error(`Cổng ${config.port} đang bị một bản UniDesk cũ ở thư mục khác hoặc chương trình khác giữ. Hãy đóng cửa sổ lệnh cũ rồi chạy lại.`);
+      if (health?.app === 'UniDesk' && health.ok && health.server === config.dbServer &&
+          health.database === config.dbName && res.headers.get('x-app-id') === APP_ID) return ready();
+      console.error(`Cổng ${config.port} đang được UniDesk với cấu hình khác hoặc chương trình khác sử dụng. Hãy đóng cửa sổ lệnh cũ rồi chạy lại.`);
     }
     console.error('Không thể mở cổng:', err.message);
     process.exitCode = 1;

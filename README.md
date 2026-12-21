@@ -11,11 +11,12 @@ Bài tập lớn môn **Hệ quản trị cơ sở dữ liệu** (nhóm 5 ngư�
 | Nên gửi | Không nên gửi |
 |---|---|
 | Tệp `UniDesk-MVC-SQLServer.zip` | Thư mục `node_modules` (rất nặng, phụ thuộc từng máy) |
-| Hoặc thư mục `UniDesk` đã giải nén từ ZIP (giữ nguyên cấu trúc) | Tệp `.env`, `.mdf`, `.ldf` |
+| Hoặc thư mục `HQT` đã giải nén từ ZIP (giữ nguyên cấu trúc) | Tệp `.env`, `.mdf`, `.ldf` |
 | | Thư mục công cụ cá nhân bên ngoài |
 
-- **Nếu nhận ZIP:** chuột phải → **Extract All…** → mở thư mục `UniDesk`.
-- **Nếu nhận folder:** mở thư mục `UniDesk`. Bên trong phải có `Chay-Web.cmd`, `server.js`, `database/`, `public/`. Không kéo `Chay-Web.cmd` ra khỏi thư mục.
+- **Nếu clone từ GitHub**, mở thư mục `HQT` trong dự án. Mỗi thành viên dùng SQL Server trên máy mình. Git chỉ đồng bộ mã nguồn và các tệp SQL.
+- **Nếu nhận ZIP:** chuột phải → **Extract All…** → mở thư mục `HQT`.
+- **Nếu nhận folder:** mở thư mục `HQT`. Bên trong phải có `Chay-Web.cmd`, `server.js`, `database/`, `public/`. Không kéo `Chay-Web.cmd` ra khỏi thư mục.
 
 ---
 
@@ -25,27 +26,29 @@ Bài tập lớn môn **Hệ quản trị cơ sở dữ liệu** (nhóm 5 ngư�
 |---|---|---|
 | Windows | 64-bit | Hệ điều hành |
 | Node.js | **22 trở lên** (kèm npm) — [nodejs.org](https://nodejs.org) | Chạy web |
-| SQL Server Express LocalDB | Bản 2022 hoặc mới hơn — [hướng dẫn cài](https://learn.microsoft.com/sql/database-engine/configure-windows/sql-server-express-localdb) | Chứa CSDL `QLSV_BTL` |
+| SQL Server Express | [Tải SQL Server Express](https://www.microsoft.com/sql-server/sql-server-downloads), cài Database Engine với tên instance `SQLEXPRESS` | Chứa CSDL `QLSV_BTL` |
 | ODBC Driver for SQL Server | **17 hoặc 18** (x64) — [tải tại đây](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server) | Kết nối web với SQL Server |
 | SQL Server Management Studio (SSMS) | Bản mới (khuyên dùng SSMS 22) — [tải tại đây](https://learn.microsoft.com/ssms/download-sql-server-management-studio-ssms) | Xem bảng, chạy SQL, mở sơ đồ |
 
 Kiểm tra nhanh trong PowerShell:
 
 ```powershell
-node -v          # phải hiện v22.x trở lên
-sqllocaldb info  # phải thấy dòng MSSQLLocalDB
+node -v                           # v22.x trở lên
+Get-Service -Name 'MSSQL$SQLEXPRESS'  # trạng thái Running
 ```
+
+Mặc định web dùng **Windows Authentication** với `.\SQLEXPRESS`. Dấu `.` chỉ máy đang chạy web. Nếu dịch vụ trên đang chạy và tài khoản Windows có quyền tạo CSDL, bạn có thể chạy ngay mà không cần tạo `.env` hay sửa tên máy trong mã nguồn. Nếu dùng instance khác, xem mục 11.
 
 ---
 
 ## 3. Chạy web (3 bước)
 
-1. Mở thư mục **`UniDesk`**.
+1. Mở thư mục **`HQT`** chứa `Chay-Web.cmd`.
 2. Nhấp đúp **`Chay-Web.cmd`**.
 3. Chờ đến khi cửa sổ lệnh hiện dòng cuối:
 
    ```text
-   UniDesk: http://localhost:5186 · CSDL: QLSV_BTL
+   UniDesk: http://localhost:5186 · SQL Server: .\SQLEXPRESS · CSDL: QLSV_BTL
    ```
 
    Trình duyệt tự mở; nếu không, tự vào **http://localhost:5186**.
@@ -53,12 +56,20 @@ sqllocaldb info  # phải thấy dòng MSSQLLocalDB
 **`Chay-Web.cmd` tự làm hết các việc sau — không cần chạy tay tệp SQL nào:**
 
 - Lần đầu: cài thư viện Node (cần Internet).
-- Tạo CSDL `QLSV_BTL` trên `(localdb)\MSSQLLocalDB` nếu chưa có.
+- Tạo CSDL `QLSV_BTL` trên `.\SQLEXPRESS` nếu chưa có.
 - Tạo 11 bảng và nạp dữ liệu mẫu (114 sinh viên, 7 lớp học phần, 159 ghi danh, 125 dòng điểm).
-- Cài 5 đối tượng SQL (`TV1`–`TV5`) và phân quyền.
+- Cài 5 phần SQL (`TV1`–`TV5`) và phân quyền.
 - Khởi động web. Các lần chạy sau **không ghi đè** dữ liệu đã nhập.
 
 > **Lưu ý:** giữ cửa sổ lệnh mở trong lúc dùng web. Dừng web: nhấn `Ctrl+C` trong cửa sổ lệnh. Chạy lại: nhấp đúp `Chay-Web.cmd`.
+
+**Nếu đã dùng LocalDB**, hãy đóng web cũ trước khi chạy bản mới. Hai instance lưu dữ liệu riêng, kể cả khi CSDL trùng tên. Việc đổi server không tự sao chép dữ liệu hoặc sơ đồ từ LocalDB. Để tiếp tục dùng bản cũ, đặt `DB_SERVER=(localdb)\MSSQLLocalDB` trong `HQT\.env`. Để dùng Express, kiểm tra xem `.env` có còn trỏ đến LocalDB không.
+
+**Nâng cấp từ bản có lớp hành chính**. Đóng web cũ, kiểm tra `DB_SERVER` và `DB_NAME` rồi chạy `HQT\Chay-Web.cmd`. Bộ cài tạo và kiểm tra bản sao lưu `*_before_simplify_*.bak` trong thư mục Backup của SQL Server trước khi đổi cấu trúc. Nếu không sao lưu được, quá trình chuyển đổi sẽ dừng.
+
+[Script rút gọn](HQT/database/simplify.sql) lấy ngành của từng sinh viên từ lớp cũ rồi bỏ `LopHanhChinh` và `NganhMonHoc`. Thông tin lớp hành chính, năm nhập học và chương trình môn theo ngành còn trong bản sao lưu. Các lượt ghi danh, tài khoản và điểm được giữ nguyên. Bộ cài cập nhật cấu trúc, đối tượng SQL và phân quyền trong cùng giao dịch. Không chạy riêng script chuyển đổi hoặc nạp lại dữ liệu mẫu.
+
+Trong SSMS, làm mới **Tables** rồi tạo sơ đồ 11 bảng theo mục 6. Sơ đồ đã lưu trước đây chỉ chứa bố cục cũ. [Xem ngay sơ đồ 11 bảng](HQT/docs/erd-unidesk.svg).
 
 ---
 
@@ -69,10 +80,10 @@ Mở **http://localhost:5186**, dùng chung mật khẩu **`Uni!6146ead666a`**:
 | Tài khoản | Vai trò | Làm được gì trên web |
 |---|---|---|
 | `GV01` → `GV04` | Giảng viên | Xem sinh viên, lớp, kết quả lớp được phân công; nhập/sửa điểm lớp mình dạy |
-| `daotao` | Đào tạo | Thêm, sửa, tìm hồ sơ; mở lớp, phân công, ghi danh, gỡ, chuyển lớp và xem báo cáo toàn trường |
-| `admin` | Quản trị | Tạo tài khoản kèm hồ sơ giảng viên, chọn vai trò khi tạo, khóa và mở khóa tài khoản |
+| `daotao` | Đào tạo | Quản lý hồ sơ, xem danh mục, mở và khóa lớp, phân công, ghi danh, chuyển lớp, xem lịch sử điểm và báo cáo toàn trường |
+| `admin` | Quản trị | Tạo tài khoản kèm hồ sơ giảng viên, chọn vai trò, cập nhật khoa, khóa và mở khóa tài khoản |
 
-Kiểm tra web đã nối đúng CSDL: mở **http://localhost:5186/api/health**, kết quả phải có `"database":"QLSV_BTL"`.
+Mở **http://localhost:5186/api/health** để kiểm tra kết nối. Theo mặc định, JSON có `"server":".\\SQLEXPRESS"` và `"database":"QLSV_BTL"`. Trong SSMS chỉ nhập một dấu `\`.
 
 Dữ liệu và mật khẩu chỉ dùng để thực hành cục bộ. Mỗi máy có **CSDL riêng**; thay đổi dữ liệu trên một máy không tự đồng bộ sang máy khác.
 
@@ -84,7 +95,7 @@ Dữ liệu và mật khẩu chỉ dùng để thực hành cục bộ. Mỗi m�
 
 1. Mở **SSMS**.
 2. Trong hộp **Connect to Server**:
-   - **Server name:** `(localdb)\MSSQLLocalDB`
+   - **Server name:** `.\SQLEXPRESS` (hoặc giá trị `DB_SERVER` nếu đã tùy chỉnh)
    - **Authentication:** `Windows Authentication`
 3. Bấm **Connect**.
 
@@ -93,13 +104,14 @@ Dữ liệu và mật khẩu chỉ dùng để thực hành cục bộ. Mỗi m�
 Ở khung **Object Explorer** bên trái, mở lần lượt:
 
 ```text
-(localdb)\MSSQLLocalDB
+.\SQLEXPRESS
 └── Databases
     └── QLSV_BTL
         ├── Database Diagrams       ← sơ đồ quan hệ (xem mục 6)
         ├── Tables                  ← 11 bảng nghiệp vụ
-        │   └── dbo.LopHocPhan → Triggers → trg_GiuSucChuaLop
-        ├── Views                   ← dbo.vw_DanhSachLopHocPhan
+        │   ├── dbo.LopHocPhan → Triggers → trg_GiuSucChuaLop
+        │   └── dbo.KetQuaHocTap → Triggers → trg_LichSuSuaDiem
+        ├── Views                   ← dbo.vw_DanhSachLopHocPhan, dbo.vw_LichSuSuaDiem
         ├── Programmability
         │   ├── Stored Procedures   ← dbo.usp_GhiDanhSinhVien, dbo.usp_ChuyenLop
         │   └── Functions → Scalar-valued Functions → dbo.fn_TinhTongKet
@@ -112,43 +124,62 @@ Dữ liệu và mật khẩu chỉ dùng để thực hành cục bộ. Mỗi m�
 
   ```sql
   USE QLSV_BTL;
-  SELECT name FROM sys.tables ORDER BY name;
+  SELECT name FROM sys.tables WHERE is_ms_shipped = 0 AND name <> N'sysdiagrams' ORDER BY name;
   ```
 
 ### 5.3. 11 bảng nghiệp vụ
 
-| Bảng | Ý nghĩa | Số bản ghi mẫu |
-|---|---|---:|
-| `TaiKhoan` | Tài khoản đăng nhập | 6 |
-| `GiangVien` | Giảng viên | 6 |
-| `Khoa` | Khoa đào tạo | 5 |
-| `Nganh` | Ngành đào tạo | 5 |
-| `LopHanhChinh` | Lớp hành chính | 5 |
-| `SinhVien` | Hồ sơ sinh viên | 114 |
-| `MonHoc` | Môn học | 6 |
-| `HocKy` | Học kỳ | 1 |
-| `LopHocPhan` | Lớp học phần | 7 |
-| `GhiDanh` | Sinh viên đăng ký lớp (bảng trung gian) | 159 |
-| `KetQua` | Điểm quá trình, điểm thi | 125 |
+**Khóa chính (PK)** xác định duy nhất một dòng trong bảng. **Khóa ngoại (FK)** tham chiếu đến một khóa của bảng khác. Trong UniDesk, hai đầu mỗi liên kết dùng cùng tên cột. Ví dụ: `GhiDanh.SinhVienId` tham chiếu `SinhVien.SinhVienId`. SQL Server dùng ràng buộc `FOREIGN KEY` để bảo đảm liên kết này.
+
+| Bảng | Ý nghĩa | Khóa chính (PK) | Khóa ngoại (FK) → bảng được tham chiếu | Số dòng mẫu |
+|---|---|---|---|---:|
+| `TaiKhoan` | Tài khoản đăng nhập | `TaiKhoanId` | — | 6 |
+| `GiangVien` | Hồ sơ giảng viên | `GiangVienId` | `TaiKhoanId` → `TaiKhoan`<br>`KhoaId` → `Khoa` | 6 |
+| `Khoa` | Khoa đào tạo | `KhoaId` | — | 5 |
+| `Nganh` | Ngành đào tạo | `NganhId` | `KhoaId` → `Khoa` | 5 |
+| `SinhVien` | Hồ sơ sinh viên | `SinhVienId` | `NganhId` → `Nganh` | 114 |
+| `MonHoc` | Môn học | `MonHocId` | `KhoaId` → `Khoa` | 6 |
+| `HocKy` | Học kỳ | `HocKyId` | — | 1 |
+| `LopHocPhan` | Lớp mở cho một môn trong một học kỳ | `LopHocPhanId` | `MonHocId` → `MonHoc`<br>`HocKyId` → `HocKy`<br>`GiangVienId` → `GiangVien` | 7 |
+| `GhiDanh` | Phòng đào tạo xếp một sinh viên vào lớp | `GhiDanhId` | `SinhVienId` → `SinhVien`<br>`LopHocPhanId` → `LopHocPhan` | 159 |
+| `KetQuaHocTap` | Điểm của một lượt ghi danh | `GhiDanhId` | `GhiDanhId` → `GhiDanh` | 125 |
+| `LichSuSuaDiem` | Những lần sửa điểm | `LichSuSuaDiemId` | `GhiDanhId` → `KetQuaHocTap`<br>`TaiKhoanId` → `TaiKhoan` | 0 |
+
+- `SinhVienId` là số định danh nội bộ tự tăng. `MaSinhVien` là mã nghiệp vụ duy nhất, ví dụ `SV240001`.
+- `GhiDanh` nối `SinhVien` với `LopHocPhan`. Ràng buộc `UNIQUE (SinhVienId, LopHocPhanId)` ngăn ghi danh hai lần vào cùng lớp.
+- `KetQuaHocTap.GhiDanhId` vừa là PK vừa là FK. Một lượt ghi danh có thể chưa có điểm hoặc có đúng một dòng kết quả. Khi học lại, sinh viên có lượt ghi danh mới và kết quả riêng.
+- `GiangVien.TaiKhoanId` là FK có ràng buộc `UNIQUE`: mỗi giảng viên có một tài khoản và mỗi tài khoản gắn với tối đa một hồ sơ giảng viên.
+
+### Quy tắc sử dụng nội bộ
+
+- `SinhVien` chỉ lưu hồ sơ. Chỉ ba vai trò `admin`, `daotao`, `giangvien` được đăng nhập. Phòng đào tạo thực hiện ghi danh. Tên `GhiDanh` được giữ để khớp với nghiệp vụ và thủ tục `usp_GhiDanhSinhVien`.
+- Chỉ sinh viên có `TrangThaiHocTap = 'dang_hoc'` mới được xếp hoặc chuyển lớp. Bảo lưu, thôi học, tốt nghiệp và ngừng học đều giữ lịch sử cũ. Trạng thái cũ `DangHoc = 0` được chuyển thành `ngung_hoc` vì chưa biết lý do cụ thể.
+- Mã lớp học phần duy nhất trong từng kỳ theo `(HocKyId, MaLopHocPhan)`. Lớp đang mở cho phép ghi danh, gỡ, chuyển và nhập điểm. Lớp khóa ghi danh vẫn cho nhập điểm. Lớp đã kết thúc hoặc đã hủy chỉ cho xem danh sách và điểm. Chỉ hủy được lớp trống.
+- Học kỳ có `NamBatDau`, `SoHocKy`, `NgayBatDau`, `NgayKetThuc` và `HanNhapDiem`. Hạn nhập điểm tùy chọn tính đến hết ngày theo giờ Việt Nam. Ngày kết thúc học kỳ không tự đóng nhập điểm.
+- **Danh mục đào tạo** liệt kê ngành, môn học và lịch học kỳ. Mỗi sinh viên thuộc một ngành và có thể ghi danh nhiều lớp học phần, kể cả lớp có sinh viên từ nhiều ngành.
+- Trong lớp, **Lịch sử sửa điểm** cho biết điểm trước và sau, người sửa và thời điểm. Giảng viên chỉ xem lớp được giao, phòng đào tạo xem toàn trường. Lưu lần đầu hoặc lưu lại cùng giá trị không sinh lịch sử. Cập nhật trực tiếp từ SSMS không gắn tài khoản web. Điểm cũ chưa biết thời gian sửa giữ `NgayCapNhat = NULL`.
+- Các cột mã và tên dùng tên đầy đủ như `MaGiangVien`, `TenMonHoc`, `MaLopHocPhan`. Cột điểm là `DiemQuaTrinh` và `DiemThi`. Hồ sơ sinh viên dùng `nganhId` để chọn ngành.
 
 ### 5.4. Không thấy `QLSV_BTL` trong SSMS?
 
 1. Chưa chạy `Chay-Web.cmd` lần nào → chạy một lần rồi quay lại SSMS nhấn **F5** ở Object Explorer.
-2. Sai server → kiểm tra lại đang kết nối `(localdb)\MSSQLLocalDB`, `Windows Authentication`.
+2. Kiểm tra tên server và CSDL trong cửa sổ lệnh khi chạy web. Trong SSMS, chọn đúng server (mặc định `.\SQLEXPRESS`) và `Windows Authentication`.
 
 ---
 
 ## 6. Tạo và mở sơ đồ quan hệ (Database Diagram)
 
-> **Vì sao máy mới chưa có sẵn sơ đồ?** Sơ đồ `dbo.ERD_QLSV_BTL` được lưu **bên trong CSDL** trên máy tạo ra nó. Khi thành viên chạy web lần đầu, CSDL mới được tạo từ `schema.sql` + `seed.sql` nên chưa có sơ đồ. Mỗi máy chỉ cần **tạo một lần** (khoảng 1 phút), sau đó sơ đồ được lưu lại trong CSDL của máy đó.
+> **Vì sao máy mới chưa có sẵn sơ đồ?** Sơ đồ `dbo.ERD_QLSV_BTL` được lưu **bên trong CSDL** trên máy tạo ra nó. Khi thành viên chạy web lần đầu, CSDL mới được tạo từ `schema.sql` + `seed.sql` + `catalog-sample.sql` nên chưa có sơ đồ. Mỗi máy chỉ cần **tạo một lần** (khoảng 1 phút), sau đó sơ đồ được lưu lại trong CSDL của máy đó.
+
+Nếu đã có sơ đồ cũ, có thể lưu sơ đồ mới với tên `ERD_QLSV_BTL_11` để giữ bố cục cũ. Bảng `sysdiagrams` do SSMS quản lý, không tính vào 11 bảng nghiệp vụ.
 
 ### Các bước tạo (làm một lần)
 
 1. Trong SSMS, mở `Databases → QLSV_BTL`.
 2. Chuột phải **`Database Diagrams`** → chọn **`New Database Diagram`**.
 3. Nếu SSMS hỏi *“This database does not have one or more of the support objects required to use database diagramming. Do you wish to create them?”* → bấm **`Yes`**, chờ vài giây.
-4. Trong hộp **Add Table**: chọn **tất cả 11 bảng** (bấm bảng đầu, giữ `Shift`, bấm bảng cuối) → bấm **`Add`** → bấm **`Close`**.
-5. SSMS tự vẽ 11 bảng và **10 đường quan hệ** dựa trên khóa ngoại có sẵn trong CSDL.
+4. Trong hộp **Add Table**: chọn **11 bảng nghiệp vụ** trong mục 5.3, bỏ qua `sysdiagrams` nếu thấy → bấm **`Add`** → bấm **`Close`**.
+5. SSMS tự vẽ 11 bảng và **13 đường quan hệ** dựa trên khóa ngoại có sẵn trong CSDL.
 6. Chỉnh khung nhìn: ở thanh công cụ chọn **`Zoom...` → `To Fit`** để thấy toàn bộ; hoặc `75%` / `100%` để xem chi tiết. Có thể kéo các bảng để sắp xếp lại.
 7. Lưu sơ đồ: nhấn **`Ctrl+S`** → đặt tên **`ERD_QLSV_BTL`** → **`OK`**.
 
@@ -158,23 +189,23 @@ Sau khi lưu, sơ đồ nằm tại `QLSV_BTL → Database Diagrams → dbo.ERD_
 
 - 🔑 **Biểu tượng chìa khóa:** khóa chính (Primary Key).
 - **Đường nối:** quan hệ khóa ngoại (Foreign Key) giữa 2 bảng.
-- **Ký hiệu `1` và `∞`:** một bên là 1, bên kia là nhiều. Ví dụ: một `Khoa` có nhiều `Nganh`; một `SinhVien` có nhiều `GhiDanh`; một `GhiDanh` có tối đa một `KetQua`.
+- **Ký hiệu `1` và `∞`:** một bên là 1, bên kia là nhiều. Ví dụ: một `Khoa` có nhiều `Nganh`; một `SinhVien` có nhiều `GhiDanh`; một `GhiDanh` có tối đa một `KetQuaHocTap`.
 
 ### Sơ đồ mẫu
 
-Mở tệp **`docs/ERD_QLSV_BTL.png`** (nhấp đúp) hoặc xem ngay trong Markdown:
+![Tổng quan 11 bảng và các cột khóa của UniDesk](HQT/docs/erd-unidesk.svg)
 
-![Sơ đồ quan hệ CSDL QLSV_BTL](docs/ERD_QLSV_BTL.png)
+Xem [sơ đồ quan hệ và tên cột khóa](HQT/docs/superpowers/specs/2026-12-20-quan-ly-sinh-vien-design.md#4-mô-hình-dữ-liệu). Để đối chiếu với CSDL trên máy, chạy [demo.sql](HQT/database/demo.sql) trong SSMS. Bảng kết quả thứ hai liệt kê 13 liên kết theo chiều **bảng tham chiếu · khóa ngoại → bảng được tham chiếu · khóa chính**.
 
 ---
 
 ## 7. Chạy bằng VS Code (nếu không dùng `Chay-Web.cmd`)
 
-Mở thư mục `UniDesk` trong VS Code → **Terminal → New Terminal** → chạy lần lượt:
+Mở thư mục `HQT` trong VS Code → **Terminal → New Terminal** → chạy lần lượt:
 
 ```powershell
 npm.cmd ci --ignore-scripts   # chỉ lần đầu, hoặc khi thay package-lock.json
-node setup.js                 # tạo/cập nhật CSDL + 5 đối tượng SQL + phân quyền
+node setup.js                 # tạo/cập nhật CSDL + 5 phần SQL + phân quyền
 npm.cmd start                 # chạy web tại http://localhost:5186
 ```
 
@@ -185,9 +216,9 @@ Dùng `npm.cmd` thay vì `npm` vì PowerShell có thể chặn `npm.ps1`. Chạy
 ## 8. Checklist xác nhận đã chạy đúng
 
 - [ ] Web mở được tại `http://localhost:5186` và đăng nhập được bằng `GV01`.
-- [ ] `http://localhost:5186/api/health` báo `"database":"QLSV_BTL"`.
+- [ ] `http://localhost:5186/api/health` báo đúng `server` và `database` như trong cửa sổ lệnh.
 - [ ] SSMS thấy `QLSV_BTL` với 11 bảng.
-- [ ] `Database Diagrams → dbo.ERD_QLSV_BTL` mở được, có 11 bảng và 10 đường quan hệ.
+- [ ] `Database Diagrams → dbo.ERD_QLSV_BTL` mở được, có 11 bảng và 13 đường quan hệ.
 - [ ] (Tuỳ chọn) `npm.cmd test` báo đạt tất cả ca kiểm thử.
 
 ---
@@ -197,28 +228,28 @@ Dùng `npm.cmd` thay vì `npm` vì PowerShell có thể chặn `npm.ps1`. Chạy
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |---|---|---|
 | `'node' is not recognized` hoặc cmd báo *Cần Node.js 22 trở lên* | Chưa cài Node.js hoặc bản quá cũ | Cài Node.js bản LTS x64 từ nodejs.org, đóng rồi mở lại cửa sổ lệnh |
-| Cửa sổ lệnh báo *Không thể khởi động* / lỗi ODBC | Thiếu LocalDB hoặc ODBC Driver | Cài LocalDB và ODBC Driver 17/18 x64 rồi chạy lại `Chay-Web.cmd` |
+| Lỗi kết nối SQL Server / ODBC | Dịch vụ chưa chạy, sai instance hoặc thiếu driver | Kiểm tra `SQL Server (SQLEXPRESS)` trong `services.msc`, tên instance và ODBC Driver 17/18 x64 |
 | Lỗi khi chạy vì `node_modules` | Đã chép thư mục `node_modules` từ máy khác | Xoá `node_modules`, chạy lại `Chay-Web.cmd` để tự cài thư viện theo máy |
 | Cổng 5186 báo bận | Một chương trình khác hoặc cửa sổ UniDesk cũ còn chạy | Đóng cửa sổ UniDesk cũ hoặc chương trình đang giữ cổng 5186 rồi chạy lại |
-| SSMS không thấy `QLSV_BTL` | Chưa chạy web lần nào, hoặc kết nối sai server | Chạy `Chay-Web.cmd` một lần; trong SSMS kiểm tra đúng `(localdb)\MSSQLLocalDB`, Windows Authentication, nhấn F5 |
+| SSMS không thấy `QLSV_BTL` | Chưa chạy web lần nào hoặc kết nối sai server | Chạy `Chay-Web.cmd` một lần rồi kết nối `.\SQLEXPRESS` bằng Windows Authentication và nhấn F5 |
 | Không tạo được Diagram | Chưa bấm `Yes` khi SSMS hỏi tạo support objects | Làm lại mục 6, bước 3 |
-| Máy chỉ có SQL Server Express, không có LocalDB | Cài khác bản LocalDB | Xem mục 11 phần cấu hình `.env` với `DB_SERVER=.\SQLEXPRESS` |
+| SSMS kết nối được nhưng web báo sai instance | Tên instance trên máy khác `SQLEXPRESS` | Ghi tên server đang dùng trong SSMS vào `DB_SERVER` theo mục 11 rồi khởi động lại web |
 
 ---
 
-## 10. Trình bày 5 đối tượng SQL (khi báo cáo)
+## 10. Trình bày 5 phần SQL (khi báo cáo)
 
-Mở SSMS, kết nối `(localdb)\MSSQLLocalDB` bằng **Windows Authentication**, chọn `QLSV_BTL`. Chạy [database/demo.sql](database/demo.sql) trước và sau các thao tác để đối chiếu. Tệp này chỉ đọc dữ liệu.
+Mở SSMS, kết nối `.\SQLEXPRESS` bằng **Windows Authentication**, chọn `QLSV_BTL`. Chạy [HQT/database/demo.sql](HQT/database/demo.sql) trước và sau các thao tác để đối chiếu. Tệp này chỉ đọc dữ liệu.
 
 | Người | Tệp SQL | Thao tác trên web |
 |---|---|---|
-| TV1 · Transaction | [usp_ChuyenLop](database/TV1_Transaction.sql) | `daotao` mở **Lớp học phần → CSDL-01**. Chuyển `SV240001` sang `CSDL-02` có một chỗ. Thử chuyển tiếp `SV240006`: lớp đầy, giao dịch hoàn tác và giữ nguyên mã ghi danh cũ. |
-| TV2 · View | [vw_DanhSachLopHocPhan](database/TV2_View.sql) | Xem danh sách lớp. Đối chiếu hai sinh viên trên và cả người chưa có điểm. |
-| TV3 · Trigger | [trg_GiuSucChuaLop](database/TV3_Trigger.sql) | Chọn **Sửa lớp** ở `CSDL-01`, thử giảm sức chứa xuống 30 khi sĩ số lớn hơn 30. SQL Server từ chối. |
-| TV4 · Stored Procedure | [usp_GhiDanhSinhVien](database/TV4_Procedure.sql) | `daotao` thêm hồ sơ `SVTEST`, chọn lớp hành chính `CNTT01`. Ghi danh vào `CSDL-01`. Sinh viên này không còn trong danh sách được ghi danh cùng môn và kỳ. |
-| TV5 · Function | [fn_TinhTongKet](database/TV5_Function.sql) | `GV01` mở `CSDL-01` và lưu điểm `8` và `7` cho `SVTEST`. Xem **Kết quả học tập**: tổng kết `7,4`, trạng thái **Đạt**. `GV02` không xem hay sửa được điểm lớp này. |
+| TV1 · Transaction | [usp_ChuyenLop](HQT/database/TV1_Transaction.sql) | `daotao` mở **Lớp học phần → CSDL-01**. Chuyển `SV240001` sang `CSDL-02` có một chỗ. Thử chuyển tiếp `SV240006`: lớp đầy, giao dịch hoàn tác và giữ nguyên mã ghi danh cũ. |
+| TV2 · View | [vw_DanhSachLopHocPhan](HQT/database/TV2_View.sql) | Xem danh sách lớp. Đối chiếu hai sinh viên trên và cả người chưa có điểm. |
+| TV3 · Trigger | [trg_GiuSucChuaLop](HQT/database/TV3_Trigger.sql) | Chọn **Sửa lớp** ở `CSDL-01`, thử giảm sức chứa xuống 30 khi sĩ số lớn hơn 30. SQL Server từ chối. |
+| TV4 · Stored Procedure | [usp_GhiDanhSinhVien](HQT/database/TV4_Procedure.sql) | `daotao` thêm hồ sơ `SVTEST`, chọn ngành `CNTT`. Ghi danh vào `CSDL-01`. Sinh viên này không còn trong danh sách được ghi danh cùng môn và kỳ. |
+| TV5 · Function | [fn_TinhTongKet](HQT/database/TV5_Function.sql) | `GV01` mở `CSDL-01` và lưu điểm `8` và `7` cho `SVTEST`. Xem **Kết quả học tập**: tổng kết `7,4`, trạng thái **Đạt**. `GV02` không xem hay sửa được điểm lớp này. |
 
-SQL Server lưu giao dịch của TV1 trong thủ tục `usp_ChuyenLop`. Thủ tục này gọi phần ghi danh của TV4, `COMMIT` khi thành công và `ROLLBACK` nếu có lỗi. Như vậy có **1 View, 1 Function, 1 Trigger và 2 thủ tục**. [Phân quyền](database/permissions.sql) (3 vai trò SQL, quyền theo bảng/cột, `EXECUTE AS USER` + `SESSION_CONTEXT`) là phần chung.
+SQL Server lưu giao dịch của TV1 trong thủ tục `usp_ChuyenLop`. Thủ tục này gọi phần ghi danh của TV4, `COMMIT` khi thành công và `ROLLBACK` nếu có lỗi. Ngoài 5 phần chính, TV2 có thêm `vw_LichSuSuaDiem` và TV3 có thêm `trg_LichSuSuaDiem`. Tổng cộng có **2 View, 1 Function, 2 Trigger và 2 thủ tục** của UniDesk. [Phân quyền](HQT/database/permissions.sql) (3 vai trò SQL, quyền theo bảng/cột, `EXECUTE AS USER` + `SESSION_CONTEXT`) là phần chung.
 
 ---
 
@@ -230,26 +261,35 @@ SQL Server lưu giao dịch của TV1 trong thủ tục `usp_ChuyenLop`. Thủ t
 | `controllers/` | Nhận yêu cầu HTTP, kiểm tra phiên, vai trò và dữ liệu; gọi Model và trả JSON. |
 | `public/` | View của MVC: HTML, CSS, JavaScript thuần, biểu tượng và phông chữ cục bộ. Không cần build. |
 | `server.js`, `db.js`, `setup.js` | Máy chủ, cấu hình kết nối, băm mật khẩu, kiểm tra đầu điểm và cài đặt CSDL. |
-| `database/` | [11 bảng và ràng buộc](database/schema.sql), [dữ liệu mẫu](database/seed.sql), 5 tệp `TV*.sql`, quyền và truy vấn demo. |
+| `database/` | [11 bảng và ràng buộc](HQT/database/schema.sql), [dữ liệu mẫu](HQT/database/seed.sql), 5 tệp `TV*.sql`, quyền và truy vấn demo. |
 
-Khởi tạo mới có 6 tài khoản, 6 hồ sơ giảng viên, 114 sinh viên, 6 môn, 7 lớp học phần, 159 ghi danh và 125 dòng điểm. Chỉnh khoa, ngành, lớp hành chính, môn và học kỳ trong SQL. Nếu cài thủ công trên CSDL trống, chạy lần lượt **schema → seed → TV5 → TV2 → TV3 → TV4 → TV1 → permissions**. Lưu các tệp dạng UTF-8.
+Khởi tạo mới có 6 tài khoản, 6 hồ sơ giảng viên, 114 sinh viên, 6 môn, 7 lớp học phần, 159 ghi danh và 125 dòng điểm. Chỉnh danh mục khoa, ngành, môn và học kỳ trong SQL. [Dữ liệu danh mục minh họa](HQT/database/catalog-sample.sql) chỉ được bổ sung khi cài mới hoặc nâng cấp bộ mẫu. Với dữ liệu ngoài bộ mẫu, bổ sung khoa và ngày học kỳ còn trống theo thực tế. Nếu cài thủ công trên CSDL trống, chạy lần lượt **schema → seed → catalog-sample → TV5 → TV2 → TV3 → TV4 → TV1 → permissions**. Lưu các tệp dạng UTF-8.
 
-Sau khi sửa `TV*.sql`, lưu thay đổi vào tệp và chạy `node setup.js`. Chạy lại bộ cài sẽ cập nhật định nghĩa 5 đối tượng từ mã nguồn và cấp quyền; dữ liệu đã nhập được giữ nguyên. `seed.sql` chỉ dành cho lần khởi tạo. Nếu sửa bảng hoặc dữ liệu mẫu, dùng CSDL mới để thử hoặc viết lệnh cập nhật riêng cho CSDL đã có. Với bản mẫu cũ có 6 lớp, `daotao` có thể mở thêm `CSDL-02` cùng môn và kỳ với `CSDL-01`, giao `GV02`, sức chứa 1.
+Sau khi sửa `TV*.sql`, lưu thay đổi vào tệp và chạy `node setup.js`. Bộ cài cập nhật định nghĩa đối tượng SQL và phân quyền, giữ nguyên dữ liệu đã nhập. `seed.sql` chỉ dành cho lần khởi tạo. Nếu sửa bảng hoặc dữ liệu mẫu, dùng CSDL mới để thử hoặc viết lệnh cập nhật riêng cho CSDL đã có. Với bản mẫu cũ có 6 lớp, `daotao` có thể mở thêm `CSDL-02` cùng môn và kỳ với `CSDL-01`, giao `GV02`, sức chứa 1.
 
-Muốn diễn tập từ đầu mà vẫn giữ bản hiện tại, dừng web và tạo tệp `.env` cạnh `db.js` với tên CSDL mới, ví dụ:
+### Cấu hình riêng cho từng máy
+
+Nếu cần thay đổi, dừng web, sao chép [HQT/.env.example](HQT/.env.example) thành `HQT\.env` nếu chưa có, sửa các dòng cần thiết rồi chạy lại `Chay-Web.cmd`. Git bỏ qua `.env` riêng của bạn. Các giá trị mặc định là
 
 ```dotenv
-DB_NAME=QLSV_Demo_Nhom
-DB_SERVER=(localdb)\MSSQLLocalDB
+DB_SERVER=.\SQLEXPRESS
+DB_NAME=QLSV_BTL
 PORT=5186
 ```
 
-Nếu dùng SQL Server Express/Developer, đổi `DB_SERVER` thành tên instance, ví dụ `.\SQLEXPRESS`. Tài khoản Windows cần quyền tạo CSDL và quản lý đối tượng, người dùng, vai trò trong đó. Driver được chọn tự động; có thể đặt `DB_DRIVER=ODBC Driver 18 for SQL Server`. Nếu cổng bận, dừng máy chủ cũ hoặc đổi `PORT`. Không gửi `.env`, `node_modules`, `.mdf` hay `.ldf` cho nhóm.
+| SQL Server trên máy | `DB_SERVER` và Server name trong SSMS |
+|---|---|
+| Express tên `SQLEXPRESS` | `.\SQLEXPRESS` |
+| Instance mặc định | `localhost` |
+| Instance tên khác, ví dụ `SQLEXPRESS01` | `.\SQLEXPRESS01` |
+| LocalDB | `(localdb)\MSSQLLocalDB` |
+
+Để diễn tập từ đầu trên CSDL riêng, đặt `DB_NAME=QLSV_Demo_Nhom`. Tài khoản Windows cần quyền tạo CSDL và quản lý đối tượng, người dùng, vai trò trong đó. Web tự chọn driver, bạn cũng có thể đặt `DB_DRIVER=ODBC Driver 18 for SQL Server`. Nếu cổng bận, dừng máy chủ cũ hoặc đổi `PORT`. Không gửi `.env`, `node_modules`, `.mdf` hay `.ldf` cho nhóm.
 
 ---
 
 ## 12. Kiểm thử và tài liệu
 
-`npm.cmd test` chạy kiểm thử đơn vị, HTTP và SQL trên CSDL tạm `QLSV_BTL_Test_<mã>` rồi dọn CSDL đó. Các ca kiểm tra gồm hai yêu cầu tranh chỗ cuối, một sinh viên đăng ký đồng thời hai lớp cùng môn/kỳ, phân quyền, giao dịch thất bại, điểm thiếu và điểm 0.
+`npm.cmd test` chạy kiểm thử đơn vị, HTTP và SQL trên CSDL tạm `QLSV_BTL_Test_<mã>` rồi dọn CSDL đó. Các ca kiểm tra gồm hai yêu cầu tranh chỗ cuối, hai yêu cầu ghi danh cùng sinh viên vào hai lớp cùng môn/kỳ, phân quyền, giao dịch thất bại, điểm thiếu và điểm 0.
 
-[Đề cương, ERD và nghiệm thu](docs/superpowers/specs/2026-12-20-quan-ly-sinh-vien-design.md) · [Phân công](tasks/plan.md) · [Checklist](tasks/todo.md) · [Bản đồ chức năng](spec/capability-map.md) · [Ghi chú kỹ thuật](docs/superpowers/plans/2026-12-20-quan-ly-sinh-vien.md) · [Ảnh sơ đồ ERD](docs/ERD_QLSV_BTL.png)
+[Đề cương, ERD và nghiệm thu](HQT/docs/superpowers/specs/2026-12-20-quan-ly-sinh-vien-design.md) · [Phân công](HQT/tasks/plan.md) · [Checklist](HQT/tasks/todo.md) · [Bản đồ chức năng](HQT/spec/capability-map.md) · [Ghi chú kỹ thuật](HQT/docs/superpowers/plans/2026-12-20-quan-ly-sinh-vien.md)

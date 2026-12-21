@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const { config, hashPassword, verifyPassword } = require('../db');
 const { queryFor } = require('../models/query');
 const accounts = require('../models/accounts');
-const { HttpError, bad, text, parseId, person, code, allow } = require('./common');
+const { HttpError, bad, text, parseId, optionalId, person, code, allow } = require('./common');
 
 const roles = { admin: 'Giảng viên quản trị', daotao: 'Giảng viên phụ trách đào tạo', giangvien: 'Giảng viên' };
 const admin = allow('admin');
@@ -64,7 +64,7 @@ function registerAccounts(app, pool) {
 
   app.get('/api/accounts', admin, async (req, res) => {
     const rows = await accounts.list(req.queryDb);
-    res.json({ currentUserId: req.user.id, rows: rows.map(row => ({
+    res.json({ faculties: await accounts.faculties(req.queryDb), currentUserId: req.user.id, rows: rows.map(row => ({
       ...row, roleName: roles[row.role], status: row.locked ? 'locked' : row.tempLocked ? 'temp' : 'active',
     })) });
   });
@@ -80,9 +80,16 @@ function registerAccounts(app, pool) {
     }
     if (!Object.hasOwn(roles, role)) throw bad('Vai trò không hợp lệ.');
     const id = await accounts.create(req.queryDb, {
-      username, role, ma: code(body.maGiangVien, 'Mã giảng viên'), ...person(body), hash: hashPassword(password),
+      username, role, khoaId: optionalId(body.khoaId), ma: code(body.maGiangVien, 'Mã giảng viên'), ...person(body), hash: hashPassword(password),
     });
     res.status(201).json({ ok: true, id });
+  });
+
+  app.put('/api/accounts/:id/faculty', admin, async (req, res) => {
+    if (!await accounts.assignFaculty(req.queryDb, parseId(req.params.id), parseId(req.body?.khoaId))) {
+      throw new HttpError(404, 'Không tìm thấy giảng viên.');
+    }
+    res.json({ ok: true });
   });
 
   app.post('/api/accounts/:id/lock', admin, async (req, res) => {

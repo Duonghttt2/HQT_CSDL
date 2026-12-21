@@ -1,5 +1,28 @@
 'use strict';
 
+const CLASS_STATES = {
+  dang_mo: 'Đang mở', da_khoa: 'Đã khóa ghi danh', ket_thuc: 'Đã kết thúc', da_huy: 'Đã hủy',
+};
+
+async function showHistory(cls) {
+  const { rows } = await api(`/api/classes/${cls.id}/history`);
+  const dialog = h('dialog', { class: 'transfer history', 'aria-labelledby': 'history-title', onClose: () => dialog.remove() },
+    h('h2', { id: 'history-title' }, 'Lịch sử sửa điểm'),
+    h('p', { class: 'muted' }, cls.ma + ' · ' + cls.monHoc + ' · ' + cls.hocKy),
+    h('div', { class: 'table-wrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['Thời điểm', 'Sinh viên', 'Quá trình', 'Thi', 'Người sửa'].map(label => h('th', null, label)))),
+      h('tbody', null, rows.length ? rows.map(row => h('tr', null,
+        h('td', null, new Date(row.thoiDiemSua).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })),
+        h('td', null, row.maSinhVien + ' · ' + row.hoTen),
+        h('td', null, fmtScore(row.quaTrinhCu) + ' → ' + fmtScore(row.quaTrinhMoi)),
+        h('td', null, fmtScore(row.thiCu) + ' → ' + fmtScore(row.thiMoi)),
+        h('td', null, row.nguoiSua ? row.maGiangVien + ' · ' + row.nguoiSua : 'Cập nhật trực tiếp trong SQL')))
+        : emptyRow(5, 'Chưa có lần sửa điểm nào.')))),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onClick: () => dialog.close() }, 'Đóng')));
+  document.querySelector('main').append(dialog);
+  dialog.showModal();
+}
+
 function classTable(classes, empty) {
   const rows = classes.length ? classes.map(cls => h('tr', null,
     h('td', null, cls.ma),
@@ -7,12 +30,13 @@ function classTable(classes, empty) {
     h('td', null, cls.giangVien),
     h('td', null, cls.hocKy),
     h('td', null, cls.siSo + ' / ' + cls.sucChua),
+    h('td', null, h('span', { class: cls.trangThai === 'dang_mo' ? 'badge' : 'badge muted' }, CLASS_STATES[cls.trangThai])),
     h('td', null, h('a', { href: '#/class/' + cls.id, 'aria-label': 'Xem lớp ' + cls.ma }, icon('chevron-right')))))
-    : emptyRow(6, empty);
+    : emptyRow(7, empty);
   return h('div', { class: 'table-wrap' },
     h('table', null, h('thead', null, h('tr', null,
       h('th', null, 'Mã lớp'), h('th', null, 'Môn học'), h('th', null, 'Giảng viên'),
-      h('th', null, 'Học kỳ'), h('th', null, 'Sĩ số'), h('th', { 'aria-label': 'Xem lớp' }))),
+      h('th', null, 'Học kỳ'), h('th', null, 'Sĩ số'), h('th', null, 'Trạng thái'), h('th', { 'aria-label': 'Xem lớp' }))),
     h('tbody', null, rows)));
 }
 
@@ -77,7 +101,7 @@ async function renderClass(route) {
   const canManage = data.canManage;
   const canGrade = data.canGrade;
 
-  const enrollCard = canManage
+  const enrollCard = data.canEnroll
     ? h('div', { class: 'card' },
         h('h2', null, 'Ghi danh sinh viên'),
         cls.siSo >= cls.sucChua ? h('p', { class: 'muted' }, 'Lớp đã hết chỗ.') : data.availableStudents.length
@@ -100,7 +124,7 @@ async function renderClass(route) {
               },
             },
               field('Sinh viên đủ điều kiện',
-                selectBox(data.availableStudents.map(sv => ({ id: sv.id, text: sv.maSinhVien + ' · ' + sv.hoTen + ' · ' + sv.lopHanhChinh })), null, { placeholder: 'Chọn sinh viên' })),
+                selectBox(data.availableStudents.map(sv => ({ id: sv.id, text: sv.maSinhVien + ' · ' + sv.hoTen + ' · ' + sv.nganh })), null, { placeholder: 'Chọn sinh viên' })),
               h('button', { class: 'btn primary', type: 'submit' }, 'Ghi danh'))
           : h('p', { class: 'muted' }, 'Không còn sinh viên đang học phù hợp để ghi danh vào lớp này.'))
     : null;
@@ -142,7 +166,7 @@ async function renderClass(route) {
             });
           }
           actionCell.appendChild(save);
-        } else if (canManage && !hasScore) {
+        } else if (data.canEnroll && !hasScore) {
           if (data.transferClasses.length) actionCell.append(actionButton('Chuyển lớp',
             () => transferDialog(cls, row, data.transferClasses), { className: 'btn small' }));
           actionCell.appendChild(actionButton('Gỡ', async () => {
@@ -155,18 +179,21 @@ async function renderClass(route) {
         return h('tr', null,
           h('td', null, h('code', null, row.maSinhVien)),
           h('td', null, row.hoTen),
-          h('td', null, row.lopHanhChinh),
+          h('td', { class: 'major' }, row.nganh),
           qtCell, thiCell, totalCell, resultCell, actionCell);
       })
-    : emptyRow(8, 'Lớp chưa có sinh viên. ' + (canManage ? 'Dùng ô ghi danh phía trên để thêm.' : ''));
+    : emptyRow(8, 'Lớp chưa có sinh viên. ' + (data.canEnroll ? 'Dùng ô ghi danh phía trên để thêm.' : ''));
 
   const gradeHint = canGrade
-    ? 'Nhập điểm từ 0 đến 10 (tối đa 2 chữ số thập phân). Để trống ô chưa có điểm; điểm đã lưu chỉ được sửa, không được xóa về trống. Tổng kết = 40% quá trình + 60% thi, làm tròn 1 chữ số; từ 5,0 là Đạt.'
-    : 'Chỉ sinh viên chưa có điểm mới được gỡ hoặc chuyển sang lớp khác cùng môn, cùng học kỳ.';
+    ? 'Nhập điểm từ 0 đến 10, tối đa 2 chữ số thập phân. Điểm đã lưu chỉ được sửa. Tổng kết gồm 40% quá trình và 60% thi. Từ 5,0 là đạt.'
+    : data.canEnroll ? 'Chỉ gỡ hoặc chuyển sinh viên chưa có điểm sang lớp đang mở cùng môn và học kỳ.'
+      : canManage ? 'Lớp đã đóng ghi danh. Mở lại lớp để thay đổi danh sách.' : 'Đã đóng nhập điểm. Bạn chỉ có thể xem kết quả.';
 
   return h('div', null,
     pageHead(cls.ma + ' · ' + cls.monHoc,
-      cls.hocKy + ' · GV ' + cls.giangVien + ' · Sĩ số ' + cls.siSo + '/' + cls.sucChua,
+      cls.hocKy + ' · GV ' + cls.giangVien + ' · Sĩ số ' + cls.siSo + '/' + cls.sucChua + ' · ' + CLASS_STATES[cls.trangThai]
+        + (cls.hanNhapDiem ? ' · Hạn nhập điểm ' + fmtDate(cls.hanNhapDiem) : ''),
+      actionButton('Lịch sử sửa điểm', () => showHistory(cls)),
       canManage ? linkButton('Sửa lớp', '#/class/' + route.id + '/edit') : null,
       linkButton('Về danh sách lớp', '#/classes')),
     enrollCard,
@@ -176,7 +203,7 @@ async function renderClass(route) {
       h('div', { class: 'table-wrap' },
         h('table', null,
           h('thead', null, h('tr', null,
-            h('th', null, 'Mã SV'), h('th', null, 'Họ tên'), h('th', null, 'Lớp HC'),
+            h('th', null, 'Mã SV'), h('th', null, 'Họ tên'), h('th', null, 'Ngành'),
             h('th', null, 'Quá trình'), h('th', null, 'Thi'), h('th', { class: 'num' }, 'Tổng kết'),
             h('th', null, 'Kết quả'), h('th', { class: 'right' }, 'Thao tác'))),
           h('tbody', null, rosterRows)))));
@@ -195,6 +222,7 @@ async function renderClassForm(route) {
   const monSelect = selectBox(options.subjects, cls ? cls.monHocId : null, { placeholder: 'Chọn môn học' });
   const kySelect = selectBox(options.terms, cls ? cls.hocKyId : null, { placeholder: 'Chọn học kỳ' });
   const gvSelect = selectBox(options.teachers, cls ? cls.giangVienId : null, { placeholder: 'Chọn giảng viên' });
+  const statusInput = selectBox(Object.entries(CLASS_STATES).map(([id, text]) => ({ id, text })), cls?.trangThai ?? 'dang_mo');
   const sucChuaInput = h('input', { type: 'number', name: 'sucChua', min: '1', step: '1', value: cls ? String(cls.sucChua) : '40', required: true });
   const submit = h('button', { class: 'btn primary', type: 'submit' }, editing ? 'Lưu thay đổi' : 'Mở lớp học phần');
 
@@ -209,6 +237,7 @@ async function renderClassForm(route) {
           hocKyId: kySelect.value,
           giangVienId: gvSelect.value,
           sucChua: sucChuaInput.value,
+          trangThai: statusInput.value,
         };
         if (editing) {
           await api('/api/classes/' + route.id, { method: 'PUT', body });
@@ -231,7 +260,9 @@ async function renderClassForm(route) {
         field('Môn học', monSelect),
         field('Học kỳ', kySelect),
         field('Giảng viên phụ trách', gvSelect),
-        field('Sức chứa', sucChuaInput)),
+        field('Sĩ số tối đa', sucChuaInput),
+        field('Trạng thái lớp', statusInput)),
+      h('p', { class: 'muted small' }, 'Khóa ghi danh vẫn cho phép giảng viên nhập điểm. Kết thúc lớp sẽ đóng cả hai thao tác. Chỉ hủy được lớp trống.'),
       editing ? h('p', { class: 'muted small' }, 'Sức chứa không được nhỏ hơn sĩ số hiện tại (' + cls.siSo + '). Không thể đổi môn học hoặc học kỳ khi lớp đã có sinh viên.') : null,
       h('div', { class: 'actions' }, submit, linkButton('Quay lại', editing ? '#/class/' + route.id : '#/classes'))));
 

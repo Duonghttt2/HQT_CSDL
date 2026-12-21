@@ -4,7 +4,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const sql = require('mssql/msnodesqlv8');
-const { connectionString } = require('../db');
+const { config, connectionString } = require('../db');
 const { prepare } = require('../setup');
 const { createApp } = require('../server');
 
@@ -61,6 +61,100 @@ after(async () => {
   }
 });
 
+async function checkKeys() {
+  const { recordsets: [primary, foreign] } = await pool.request().query(`
+    SELECT TABLE_NAME AS tableName, COLUMN_NAME AS columnName
+    FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE k
+    JOIN sys.key_constraints c ON c.name = k.CONSTRAINT_NAME AND c.type = 'PK'
+    WHERE TABLE_SCHEMA = 'dbo';
+    SELECT OBJECT_NAME(parent_object_id) AS child, COL_NAME(parent_object_id, parent_column_id) AS fk,
+           OBJECT_NAME(referenced_object_id) AS parent, COL_NAME(referenced_object_id, referenced_column_id) AS pk
+    FROM sys.foreign_key_columns;`);
+  assert.equal(new Set(primary.map(row => row.tableName)).size, 11);
+  for (const { tableName, columnName } of primary) {
+    assert.equal(columnName, tableName === 'KetQuaHocTap' ? 'GhiDanhId' : `${tableName}Id`, tableName);
+  }
+  assert.deepEqual(foreign.map(r => `${r.child}.${r.fk} -> ${r.parent}.${r.pk}`).sort(), [
+    'Nganh.KhoaId -> Khoa.KhoaId',
+    'SinhVien.NganhId -> Nganh.NganhId',
+    'GiangVien.TaiKhoanId -> TaiKhoan.TaiKhoanId',
+    'LopHocPhan.MonHocId -> MonHoc.MonHocId',
+    'LopHocPhan.HocKyId -> HocKy.HocKyId',
+    'LopHocPhan.GiangVienId -> GiangVien.GiangVienId',
+    'GhiDanh.SinhVienId -> SinhVien.SinhVienId',
+    'GhiDanh.LopHocPhanId -> LopHocPhan.LopHocPhanId',
+    'GiangVien.KhoaId -> Khoa.KhoaId',
+    'MonHoc.KhoaId -> Khoa.KhoaId',
+    'LichSuSuaDiem.TaiKhoanId -> TaiKhoan.TaiKhoanId',
+    'LichSuSuaDiem.GhiDanhId -> KetQuaHocTap.GhiDanhId',
+    'KetQuaHocTap.GhiDanhId -> GhiDanh.GhiDanhId',
+  ].sort());
+}
+
+test('tên khóa chính và khóa ngoại khớp ở cả 13 quan hệ', checkKeys);
+
+test('rút gọn 13 bảng giữ đúng ngành khi mã lớp khác mã ngành và hoàn tác nếu view lỗi', async () => {
+  const snapshot = async () => (await pool.request().query(`
+    SELECT SinhVienId, NganhId FROM dbo.SinhVien ORDER BY SinhVienId;
+    SELECT * FROM dbo.GhiDanh ORDER BY GhiDanhId;
+    SELECT * FROM dbo.KetQuaHocTap ORDER BY GhiDanhId;`)).recordsets;
+  const original = await snapshot();
+  await pool.request().batch(`
+    CREATE TABLE dbo.LopHanhChinh (
+      LopHanhChinhId INT IDENTITY(100,1) PRIMARY KEY, NganhId INT REFERENCES dbo.Nganh(NganhId));
+    INSERT dbo.LopHanhChinh (NganhId) SELECT NganhId FROM dbo.Nganh;
+    CREATE TABLE dbo.NganhMonHoc (NganhId INT, MonHocId INT, PRIMARY KEY (NganhId, MonHocId));
+    INSERT dbo.NganhMonHoc VALUES (1,1);
+    ALTER TABLE dbo.SinhVien ADD LopHanhChinhId INT NULL;`);
+  await pool.request().batch(`
+    UPDATE s SET LopHanhChinhId = l.LopHanhChinhId
+      FROM dbo.SinhVien s JOIN dbo.LopHanhChinh l ON l.NganhId = s.NganhId;
+    ALTER TABLE dbo.SinhVien ALTER COLUMN LopHanhChinhId INT NOT NULL;
+    ALTER TABLE dbo.SinhVien ADD CONSTRAINT FK_SinhVien_LopHanhChinh
+      FOREIGN KEY (LopHanhChinhId) REFERENCES dbo.LopHanhChinh(LopHanhChinhId);
+    CREATE INDEX IX_SinhVien_LopHanhChinhId ON dbo.SinhVien(LopHanhChinhId);
+    DROP INDEX IX_SinhVien_NganhId ON dbo.SinhVien;
+    ALTER TABLE dbo.SinhVien DROP CONSTRAINT FK_SinhVien_Nganh;
+    ALTER TABLE dbo.SinhVien DROP COLUMN NganhId;
+    EXEC sys.sp_rename N'dbo.SinhVien.HoTen', N'TenTam', N'COLUMN';`);
+  try {
+    await assert.rejects(prepare(dbName, { quiet: true }), /HoTen/);
+    const old = await pool.request().query('SELECT COUNT(*) AS n FROM dbo.NganhMonHoc');
+    assert.equal(old.recordset[0].n, 1);
+  } finally {
+    await pool.request().query("EXEC sys.sp_rename N'dbo.SinhVien.TenTam', N'HoTen', N'COLUMN'");
+  }
+  assert.equal((await prepare(dbName, { quiet: true })).seeded, false);
+  await checkKeys();
+  assert.deepEqual(await snapshot(), original);
+});
+
+test('nâng cấp từ Id giữ nguyên các lượt ghi danh, điểm và liên kết', async () => {
+  const snapshot = () => pool.request().query(`
+    SELECT GhiDanhId, SinhVienId, LopHocPhanId, DiemQuaTrinh, DiemThi
+    FROM dbo.vw_DanhSachLopHocPhan ORDER BY GhiDanhId;`);
+  const original = await snapshot();
+  for (const table of ['TaiKhoan', 'Khoa', 'Nganh', 'GiangVien',
+    'SinhVien', 'MonHoc', 'HocKy', 'LopHocPhan', 'GhiDanh']) {
+    await pool.request().query(`EXEC sys.sp_rename N'dbo.${table}.${table}Id', N'Id', N'COLUMN'`);
+  }
+  // Làm view không biên dịch được để kiểm tra việc hoàn tác cả 9 lần đổi tên.
+  await pool.request().query("EXEC sys.sp_rename N'dbo.SinhVien.HoTen', N'TenTam', N'COLUMN'");
+  try {
+    await assert.rejects(prepare(dbName, { quiet: true }), /HoTen/);
+    const old = await pool.request().query(`
+      SELECT COUNT(*) AS n FROM sys.identity_columns
+      WHERE OBJECT_SCHEMA_NAME(object_id) = N'dbo' AND name = N'Id'`);
+    assert.equal(old.recordset[0].n, 9);
+  } finally {
+    await pool.request().query("EXEC sys.sp_rename N'dbo.SinhVien.TenTam', N'HoTen', N'COLUMN'");
+  }
+  const result = await prepare(dbName, { quiet: true });
+  assert.equal(result.seeded, false);
+  await checkKeys();
+  assert.deepEqual((await snapshot()).recordset, original.recordset);
+});
+
 test('TV5 + TV2: điểm SQL và danh sách lớp giữ cả người chưa có điểm', async () => {
   const { recordset } = await pool.request().query(`
     SELECT dbo.fn_TinhTongKet(qt, thi) AS score
@@ -69,10 +163,10 @@ test('TV5 + TV2: điểm SQL và danh sách lớp giữ cả người chưa có 
     ORDER BY n`);
   assert.deepEqual(recordset.map(r => r.score), [7.4, 6, 4, 5, 5, 4.8, 7.8, null, null, null, 5, 0]);
   const rows = (await pool.request().query(`
-    SELECT MaSinhVien, LopHanhChinh, TongKet FROM dbo.vw_DanhSachLopHocPhan
+    SELECT MaSinhVien, Nganh, TongKet FROM dbo.vw_DanhSachLopHocPhan
     WHERE LopHocPhan = N'CSDL-01' ORDER BY MaSinhVien`)).recordset;
   assert.equal(rows.length, 34);
-  assert.equal(rows[0].LopHanhChinh, 'CNTT01');
+  assert.equal(rows[0].Nganh, 'Công nghệ thông tin');
   assert.equal(rows[0].TongKet, null);
   assert.equal(rows[4].TongKet, 7.4);
 });
@@ -91,10 +185,10 @@ test('TV2: View tự giới hạn lớp theo giảng viên, thiếu mã giảng 
 
 test('TV3: một lớp sai sức chứa phải hủy cả câu UPDATE nhiều dòng', async () => {
   await assert.rejects(pool.request().query(`
-    UPDATE dbo.LopHocPhan SET SucChua = CASE Id WHEN 1 THEN 33 ELSE 48 END WHERE Id IN (1,2)`),
+    UPDATE dbo.LopHocPhan SET SiSoToiDa = CASE LopHocPhanId WHEN 1 THEN 33 ELSE 48 END WHERE LopHocPhanId IN (1,2)`),
   /sĩ số/);
-  const rows = await pool.request().query('SELECT SucChua FROM dbo.LopHocPhan WHERE Id IN (1,2)');
-  assert.deepEqual(rows.recordset.map(r => r.SucChua), [40, 40]);
+  const rows = await pool.request().query('SELECT SiSoToiDa FROM dbo.LopHocPhan WHERE LopHocPhanId IN (1,2)');
+  assert.deepEqual(rows.recordset.map(r => r.SiSoToiDa), [40, 40]);
 });
 
 test('luồng nghiệp vụ end-to-end', async t => {
@@ -110,7 +204,7 @@ test('luồng nghiệp vụ end-to-end', async t => {
 
   await t.test('đăng nhập sai bị từ chối, đăng nhập đúng nhận cookie phiên', async () => {
     const health = await request('GET', '/api/health');
-    assert.deepEqual(health.data, { ok: true, app: 'UniDesk', database: dbName });
+    assert.deepEqual(health.data, { ok: true, app: 'UniDesk', server: config.dbServer, database: dbName });
     const bad = await request('POST', '/api/login', { username: 'daotao', password: 'sai-mat-khau' });
     assert.equal(bad.status, 401);
     assert.equal(bad.sid, null);
@@ -123,7 +217,7 @@ test('luồng nghiệp vụ end-to-end', async t => {
     assert.equal(me.data.user.role, 'daotao');
 
     const studentList = await request('GET', '/api/students', undefined, cookies.daotao);
-    ids.groups = studentList.data.groups;
+    ids.majors = studentList.data.majors;
     assert.equal(studentList.data.rows.length, 114);
     const overview = (await request('GET', '/api/dashboard', undefined, cookies.GV01)).data;
     assert.deepEqual(overview.majors.map(row => row.count), [34, 16, 6]);
@@ -133,16 +227,16 @@ test('luồng nghiệp vụ end-to-end', async t => {
   await t.test('kiểm soát truy cập theo vai trò phía máy chủ', async () => {
     assert.equal((await request('GET', '/api/students')).status, 401);
     assert.equal((await request('GET', '/api/students', undefined, cookies.GV01)).status, 403);
-    assert.equal((await request('POST', '/api/students', { ...student, lopHanhChinhId: ids.groups[0].id }, cookies.GV01)).status, 403);
+    assert.equal((await request('POST', '/api/students', { ...student, nganhId: ids.majors[0].id }, cookies.GV01)).status, 403);
     assert.equal((await request('GET', '/api/students', undefined, cookies.admin)).status, 403);
     assert.equal((await request('GET', '/api/accounts', undefined, cookies.daotao)).status, 403);
     assert.equal((await request('GET', '/api/accounts', undefined, cookies.admin)).status, 200);
-    assert.equal((await request('POST', '/api/students', { ...student, lopHanhChinhId: ids.groups[0].id }, cookies.daotao, { Origin: 'http://evil.example' })).status, 403);
+    assert.equal((await request('POST', '/api/students', { ...student, nganhId: ids.majors[0].id }, cookies.daotao, { Origin: 'http://evil.example' })).status, 403);
     assert.equal((await request('GET', '/api/my-students', undefined, cookies.daotao)).status, 403);
   });
 
   await t.test('hồ sơ sinh viên: thêm, chuẩn hóa mã, chặn trùng và dữ liệu sai', async () => {
-    const created = await request('POST', '/api/students', { ...student, lopHanhChinhId: ids.groups[0].id }, cookies.daotao);
+    const created = await request('POST', '/api/students', { ...student, nganhId: ids.majors[0].id }, cookies.daotao);
     assert.equal(created.status, 201);
     ids.svtest = created.data.id;
 
@@ -151,26 +245,29 @@ test('luồng nghiệp vụ end-to-end', async t => {
     assert.equal(found.data.rows[0].maSinhVien, 'SVTEST');
     assert.equal(found.data.rows[0].dangHoc, true);
 
-    const dup = await request('POST', '/api/students', { ...student, lopHanhChinhId: ids.groups[0].id }, cookies.daotao);
+    const dup = await request('POST', '/api/students', { ...student, nganhId: ids.majors[0].id }, cookies.daotao);
     assert.equal(dup.status, 409);
 
-    const spaceCode = await request('POST', '/api/students', { ...student, maSinhVien: 'SV TEST', lopHanhChinhId: ids.groups[0].id }, cookies.daotao);
+    const spaceCode = await request('POST', '/api/students', { ...student, maSinhVien: 'SV TEST', nganhId: ids.majors[0].id }, cookies.daotao);
     assert.equal(spaceCode.status, 400);
 
-    const futureBirth = await request('POST', '/api/students', { ...student, maSinhVien: 'SVTEST2', ngaySinh: '2099-01-01', lopHanhChinhId: ids.groups[0].id }, cookies.daotao);
+    const futureBirth = await request('POST', '/api/students', { ...student, maSinhVien: 'SVTEST2', ngaySinh: '2099-01-01', nganhId: ids.majors[0].id }, cookies.daotao);
     assert.equal(futureBirth.status, 400);
 
-    const badGroup = await request('POST', '/api/students', { ...student, maSinhVien: 'SVTEST2', lopHanhChinhId: 999999 }, cookies.daotao);
-    assert.equal(badGroup.status, 400);
+    const badMajor = await request('POST', '/api/students', { ...student, maSinhVien: 'SVTEST2', nganhId: 999999 }, cookies.daotao);
+    assert.equal(badMajor.status, 400);
 
-    const created2 = await request('POST', '/api/students', { ...student, maSinhVien: 'SVTEST2', hoTen: 'Sinh Viên Hai', email: 'svtest2@example.edu', lopHanhChinhId: ids.groups[0].id }, cookies.daotao);
+    const created2 = await request('POST', '/api/students', { ...student, maSinhVien: 'SVTEST2', hoTen: 'Sinh Viên Hai', email: 'svtest2@example.edu', nganhId: ids.majors[0].id }, cookies.daotao);
     assert.equal(created2.status, 201);
     ids.svtest2 = created2.data.id;
 
-    const updated = await request('PUT', '/api/students/' + ids.svtest2, { ...student, maSinhVien: 'SVTEST2', hoTen: 'Sinh Viên Hai', email: 'svtest2@example.edu', lopHanhChinhId: ids.groups[1].id }, cookies.daotao);
+    const updated = await request('PUT', '/api/students/' + ids.svtest2, { ...student, maSinhVien: 'SVTEST2', hoTen: 'Sinh Viên Hai', email: 'svtest2@example.edu', nganhId: ids.majors[1].id }, cookies.daotao);
     assert.equal(updated.status, 200);
     const afterUpdate = await request('GET', '/api/students/' + ids.svtest2, undefined, cookies.daotao);
-    assert.equal(afterUpdate.data.student.lopHanhChinhId, ids.groups[1].id);
+    assert.equal(afterUpdate.data.student.nganhId, ids.majors[1].id);
+    const filtered = await request('GET', '/api/students?major=' + ids.majors[1].id, undefined, cookies.daotao);
+    assert.ok(filtered.data.rows.some(r => r.id === ids.svtest2));
+    assert.ok(filtered.data.rows.every(r => r.nganhId === ids.majors[1].id));
   });
 
   await t.test('ghi danh: chỉ sinh viên đang học, không trùng môn trong kỳ, tôn trọng sức chứa', async () => {
@@ -224,13 +321,13 @@ test('luồng nghiệp vụ end-to-end', async t => {
     assert.equal((await request('DELETE', `/api/classes/${ids.testClass}/enroll/${row2.ghiDanhId}`, undefined, cookies.daotao)).status, 404);
     assert.equal((await request('POST', `/api/classes/${ids.testClass}/enroll`, { studentId: ids.svtest2 }, cookies.daotao)).status, 201);
 
-    const inactive = await request('PUT', '/api/students/' + ids.svtest2, { ...student, maSinhVien: 'SVTEST2', hoTen: 'Sinh Viên Hai', email: 'svtest2@example.edu', lopHanhChinhId: ids.groups[1].id, dangHoc: false }, cookies.daotao);
+    const inactive = await request('PUT', '/api/students/' + ids.svtest2, { ...student, maSinhVien: 'SVTEST2', hoTen: 'Sinh Viên Hai', email: 'svtest2@example.edu', nganhId: ids.majors[1].id, dangHoc: false }, cookies.daotao);
     assert.equal(inactive.status, 200);
     const inactiveEnroll = await request('POST', '/api/classes/2/enroll', { studentId: ids.svtest2 }, cookies.daotao);
     assert.equal(inactiveEnroll.status, 409);
     assert.match(inactiveEnroll.data.error, /đang học/);
     assert.equal((await request('POST', '/api/classes/2/enroll', { studentId: 999999 }, cookies.daotao)).status, 409);
-    await request('PUT', '/api/students/' + ids.svtest2, { ...student, maSinhVien: 'SVTEST2', hoTen: 'Sinh Viên Hai', email: 'svtest2@example.edu', lopHanhChinhId: ids.groups[1].id, dangHoc: true }, cookies.daotao);
+    await request('PUT', '/api/students/' + ids.svtest2, { ...student, maSinhVien: 'SVTEST2', hoTen: 'Sinh Viên Hai', email: 'svtest2@example.edu', nganhId: ids.majors[1].id, dangHoc: true }, cookies.daotao);
   });
 
   await t.test('nhập điểm: đúng phân công, công thức tổng kết, cấm xóa điểm về trống', async () => {
@@ -278,7 +375,7 @@ test('luồng nghiệp vụ end-to-end', async t => {
     assert.equal(report.status, 200);
     assert.equal(report.data.rows.length, 1);
     assert.equal(report.data.rows[0].tongKet, 7.8);
-    assert.equal(report.data.rows[0].lop, 'CNTT01');
+    assert.equal(report.data.rows[0].nganh, 'Công nghệ thông tin');
     assert.equal(report.data.rows[0].lopHocPhan, 'CSDL-01');
     assert.equal(report.data.rows[0].monHoc, 'Cơ sở dữ liệu');
     assert.equal(report.data.summary.passed, 1);
@@ -393,15 +490,15 @@ test('luồng nghiệp vụ end-to-end', async t => {
 
 test('TV4: hai yêu cầu SQL đồng thời tranh chỗ cuối', async () => {
   const result = await pool.request().query(`
-    INSERT dbo.LopHocPhan (Ma, SucChua, HocKyId, MonHocId, GiangVienId)
-    OUTPUT inserted.Id VALUES (N'RACE', 1, 1, 1, 3)`);
-  const id = result.recordset[0].Id;
+    INSERT dbo.LopHocPhan (MaLopHocPhan, SiSoToiDa, HocKyId, MonHocId, GiangVienId)
+    OUTPUT inserted.LopHocPhanId VALUES (N'RACE', 1, 1, 1, 3)`);
+  const id = result.recordset[0].LopHocPhanId;
   const enroll = sid => pool.request().input('sid', sid).input('id', id)
     .query('EXEC dbo.usp_GhiDanhSinhVien @sid, @id');
   const results = await Promise.allSettled([enroll(80), enroll(81)]);
   assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
   assert.match(results.find(r => r.status === 'rejected').reason.message, /hết chỗ/);
-  const rows = await pool.request().input('id', id).query('SELECT Id FROM dbo.GhiDanh WHERE LopHocPhanId = @id');
+  const rows = await pool.request().input('id', id).query('SELECT GhiDanhId FROM dbo.GhiDanh WHERE LopHocPhanId = @id');
   assert.equal(rows.recordset.length, 1);
 });
 
@@ -434,9 +531,87 @@ test('chạy lại setup giữ nguyên dữ liệu và quyền thực thi theo v
       SELECT COALESCE(HAS_PERMS_BY_NAME('dbo.TaiKhoan','OBJECT','INSERT'),0) AS taiKhoan,
              COALESCE(HAS_PERMS_BY_NAME('dbo.vw_DanhSachLopHocPhan','OBJECT','SELECT'),0) AS danhSach,
              COALESCE(HAS_PERMS_BY_NAME('dbo.usp_GhiDanhSinhVien','OBJECT','EXECUTE'),0) AS ghiDanh,
-             COALESCE(HAS_PERMS_BY_NAME('dbo.KetQua','OBJECT','INSERT'),0) AS diem,
+             COALESCE(HAS_PERMS_BY_NAME('dbo.KetQuaHocTap','OBJECT','INSERT'),0) AS diem,
              COALESCE(HAS_PERMS_BY_NAME('dbo.GhiDanh','OBJECT','INSERT'),0) AS chenThang;
       REVERT;`);
     assert.deepEqual(Object.values(check.recordset[0]), expected, name);
   }
+});
+
+test('chỉ tài khoản nội bộ, danh mục đào tạo và khoa giảng viên đúng quyền', async () => {
+  const admin = await login('admin'), staff = await login('daotao'), gv = await login('GV01');
+  const account = { username: 'SV240001', password: 'MatKhau123', role: 'sinhvien',
+    maGiangVien: 'GV88', hoTen: 'Kiểm thử', email: 'test@example.edu' };
+  assert.equal((await request('POST', '/api/accounts', account, admin)).status, 400);
+  assert.equal((await request('POST', '/api/login', account)).status, 401);
+  await assert.rejects(pool.request().query("UPDATE dbo.TaiKhoan SET VaiTro=N'sinhvien' WHERE TaiKhoanId=1"), /CK_TaiKhoan_VaiTro/);
+  assert.equal((await request('GET', '/api/catalog', undefined, gv)).status, 403);
+  assert.equal((await request('GET', '/api/catalog', undefined, admin)).status, 403);
+  const catalog = (await request('GET', '/api/catalog', undefined, staff)).data;
+  assert.equal(catalog.courses.length, 6);
+  assert.equal(new Set(catalog.courses.map(c => c.ma)).size, 6);
+  assert.equal(catalog.majors.length, 5);
+  assert.equal(catalog.terms[0].ngayBatDau, '2026-09-01');
+  assert.equal((await request('GET', '/api/classes/options', undefined, staff)).data.teachers.length, 5);
+  const faculty = { khoaId: 2 };
+  assert.equal((await request('PUT', '/api/accounts/3/faculty', faculty, staff)).status, 403);
+  assert.equal((await request('PUT', '/api/accounts/3/faculty', faculty, admin)).status, 200);
+  assert.equal((await request('GET', '/api/accounts', undefined, admin)).data.rows.find(r => r.id === 3).khoaId, 2);
+});
+
+test('lịch sử sửa điểm lưu đúng người, phân công, điểm cũ/mới và bỏ qua lưu trùng', async () => {
+  const teacher = await login('GV01'), other = await login('GV02'), staff = await login('daotao');
+  const url = '/api/classes/1/history';
+  const getHistory = cookie => request('GET', url, undefined, cookie);
+  assert.equal((await getHistory(other)).status, 403);
+  const initial = (await getHistory(staff)).data.rows;
+  const changed = initial.find(r => r.maSinhVien === 'SVTEST');
+  assert.deepEqual([changed.maGiangVien, changed.quaTrinhCu, changed.quaTrinhMoi, changed.thiMoi], ['GV01', 8, 9, 7]);
+  const score = { enrollmentId: 5, quaTrinh: '0', thi: '7' };
+  for (let i = 0; i < 2; i++) {
+    assert.equal((await request('PUT', '/api/classes/1/grade', score, teacher)).status, 200);
+  }
+  const history = (await getHistory(teacher)).data.rows;
+  assert.equal(history.length, initial.length + 1);
+  assert.equal(history[0].quaTrinhMoi, 0);
+  assert.equal(history[0].quaTrinhCu, 8);
+  assert.ok(Number.isFinite(Date.parse(history[0].thoiDiemSua)));
+  const result = await pool.request().query(`
+    UPDATE dbo.KetQuaHocTap SET DiemQuaTrinh = 9.25 WHERE GhiDanhId IN (2,3);
+    SELECT COUNT(*) AS n FROM dbo.LichSuSuaDiem a JOIN dbo.KetQuaHocTap k ON a.GhiDanhId = k.GhiDanhId
+    WHERE a.GhiDanhId IN (2,3) AND a.TaiKhoanId IS NULL AND a.ThoiDiemSua = k.NgayCapNhat;`);
+  assert.equal(result.recordset[0].n, 2);
+});
+
+test('trạng thái học tập, mã lớp theo kỳ, khóa ghi danh và hạn nhập điểm', async () => {
+  const staff = await login('daotao'), gv = await login('GV01');
+  const student = (await request('GET', '/api/students/84', undefined, staff)).data.student;
+  const term = await pool.request().query(`
+    INSERT dbo.HocKy (NamBatDau, SoHocKy, NgayBatDau, NgayKetThuc, HanNhapDiem)
+    OUTPUT inserted.HocKyId VALUES (2020, 1, '20200901', '20210115', '20210131');`);
+  const section = { ma: 'CSDL-01', monHocId: 1, giangVienId: 3, hocKyId: term.recordset[0].HocKyId, sucChua: 10 };
+  const created = await request('POST', '/api/classes', section, staff);
+  assert.equal(created.status, 201);
+  const path = '/api/classes/' + created.data.id;
+  const setStatus = status => request('PUT', path, { ...section, trangThai: status }, staff);
+  const enroll = () => request('POST', path + '/enroll', { studentId: 84 }, staff);
+  for (const trangThaiHocTap of ['bao_luu','thoi_hoc','tot_nghiep','dang_hoc']) {
+    assert.equal((await request('PUT', '/api/students/84', { ...student, trangThaiHocTap }, staff)).status, 200);
+    assert.equal((await enroll()).status, trangThaiHocTap === 'dang_hoc' ? 201 : 409);
+  }
+  assert.equal((await setStatus('da_huy')).status, 409);
+  assert.equal((await setStatus('da_khoa')).status, 200);
+  assert.equal((await request('POST', path + '/enroll', { studentId: 85 }, staff)).status, 409);
+  const detail = (await request('GET', path, undefined, gv)).data;
+  assert.equal(detail.canGrade, false);
+  const enrollmentId = detail.roster[0].ghiDanhId;
+  assert.equal((await request('DELETE', path + '/enroll/' + enrollmentId, undefined, staff)).status, 409);
+  const grade = () => request('PUT', path + '/grade', { enrollmentId, quaTrinh: 7 }, gv);
+  assert.equal((await grade()).status, 409);
+  await pool.request().query('UPDATE dbo.HocKy SET HanNhapDiem = NULL WHERE NamBatDau = 2020');
+  assert.equal((await grade()).status, 200);
+  assert.equal((await setStatus('ket_thuc')).status, 200);
+  assert.equal((await grade()).status, 409);
+  assert.equal((await setStatus('khac')).status, 400);
+  await assert.rejects(pool.request().query("UPDATE dbo.HocKy SET NgayKetThuc='20100101' WHERE NamBatDau=2020"), /CK_HocKy_ThoiGian/);
 });

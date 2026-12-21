@@ -21,6 +21,6 @@ echo Can Node.js 22 tro len. Cai Node.js LTS tu https://nodejs.org roi chay lai.
 pause
 exit /b 1
 :error
-echo Khong the khoi dong. Kiem tra Node.js, SQL Server LocalDB va ODBC Driver 17/18 (xem README.md).
+echo Khong the khoi dong. Kiem tra Node.js, SQL Server Express (mac dinh .\SQLEXPRESS) va ODBC Driver 17/18 (xem README.md).
 pause
 exit /b 1

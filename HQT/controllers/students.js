@@ -24,20 +24,24 @@ function birthDate(value) {
 async function save(req, res) {
   const body = req.body ?? {};
   const id = req.params.id ? parseId(req.params.id) : null;
-  if (typeof body.dangHoc !== 'boolean') throw bad('Trạng thái học tập không hợp lệ.');
+  const trangThaiHocTap = body.trangThaiHocTap ?? (typeof body.dangHoc === 'boolean'
+    ? (body.dangHoc ? 'dang_hoc' : 'ngung_hoc') : null);
+  if (!['dang_hoc', 'bao_luu', 'thoi_hoc', 'tot_nghiep', 'ngung_hoc'].includes(trangThaiHocTap)) {
+    throw bad('Trạng thái học tập không hợp lệ.');
+  }
   const savedId = await students.save(req.queryDb, {
     id, ma: code(body.maSinhVien, 'Mã sinh viên'), ...person(body), ngaySinh: birthDate(body.ngaySinh),
-    lop: parseId(body.lopHanhChinhId, 'Hãy chọn lớp hành chính.'), dangHoc: body.dangHoc,
+    nganhId: parseId(body.nganhId, 'Hãy chọn ngành.'), trangThaiHocTap,
   });
   if (!savedId) throw new HttpError(404, 'Không tìm thấy sinh viên.');
   res.status(id ? 200 : 201).json({ ok: true, id: savedId });
 }
 
 module.exports = function registerStudents(app) {
-  app.get('/api/groups', staff, async (req, res) => res.json({ rows: await students.groups(req.queryDb) }));
+  app.get('/api/majors', staff, async (req, res) => res.json({ rows: await students.majors(req.queryDb) }));
   app.get('/api/students', staff, async (req, res) => {
-    const rows = await students.find(req.queryDb, { q: keyword(req), group: optionalId(req.query.group) });
-    res.json({ rows, groups: await students.groups(req.queryDb) });
+    const rows = await students.find(req.queryDb, { q: keyword(req), major: optionalId(req.query.major) });
+    res.json({ rows, majors: await students.majors(req.queryDb) });
   });
   app.get('/api/students/:id', staff, async (req, res) => {
     const [student] = await students.find(req.queryDb, { id: parseId(req.params.id) });

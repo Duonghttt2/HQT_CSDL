@@ -11,7 +11,7 @@ async function renderDashboard() {
     metric(s.students, 'Sinh viên', 'people', isStaff ? '#/students' : '#/my-students'),
     isStaff ? metric(s.teachers, 'Giảng viên', 'person-badge') : metric(s.entries, 'Lượt ghi danh', 'journal-check', '#/reports'),
     metric(s.classes, 'Lớp học phần', 'journal-bookmark', '#/classes'),
-    isStaff ? metric(s.subjects, 'Môn học', 'book') : metric(s.graded, 'Đã có điểm', 'book', '#/reports'));
+    isStaff ? metric(s.subjects, 'Môn học', 'book', '#/catalog') : metric(s.graded, 'Đã có điểm', 'book', '#/reports'));
   const bars = majors.map(m => h('div', null, h('span', null, m.name),
     h('progress', { value: m.count, max: majors[0].count, 'aria-hidden': 'true' }), h('b', null, m.count)));
   const ring = h('div', { class: 'ring' }, h('div', null, h('strong', null, s.entries), 'Ghi danh'));
@@ -73,7 +73,7 @@ async function renderReports(route) {
     ? data.rows.map(row => h('tr', null,
         h('td', null, h('code', null, row.maSinhVien)),
         h('td', null, row.hoTen),
-        h('td', null, row.lop),
+        h('td', { class: 'major' }, row.nganh),
         h('td', null, row.monHoc + ' · ' + row.lopHocPhan),
         h('td', null, row.hocKy),
         h('td', { class: 'num' }, fmtScore(row.quaTrinh)),
@@ -94,7 +94,7 @@ async function renderReports(route) {
     h('div', { class: 'table-wrap' },
       h('table', null,
         h('thead', null, h('tr', null,
-          h('th', null, 'Mã SV'), h('th', null, 'Họ tên'), h('th', null, 'Lớp HC'),
+          h('th', null, 'Mã SV'), h('th', null, 'Họ tên'), h('th', null, 'Ngành'),
           h('th', null, 'Lớp học phần'), h('th', null, 'Học kỳ'),
           h('th', { class: 'num' }, 'Quá trình'), h('th', { class: 'num' }, 'Thi'),
           h('th', { class: 'num' }, 'Tổng kết'), h('th', null, 'Kết quả'))),

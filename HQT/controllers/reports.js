@@ -21,8 +21,8 @@ module.exports = function registerReports(app) {
     const { passed, failed, pending, average } = summary;
     res.json({
       rows: rows.map(r => ({
-        maSinhVien: r.MaSinhVien, hoTen: r.HoTen, lop: r.LopHanhChinh, lopHocPhan: r.LopHocPhan,
-        monHoc: r.MonHoc, hocKy: termLabel(r), quaTrinh: r.QuaTrinh, thi: r.Thi,
+        maSinhVien: r.MaSinhVien, hoTen: r.HoTen, nganh: r.Nganh, lopHocPhan: r.LopHocPhan,
+        monHoc: r.MonHoc, hocKy: termLabel(r), quaTrinh: r.DiemQuaTrinh, thi: r.DiemThi,
         tongKet: r.TongKet, ketQua: gradeLabel(r.TongKet),
       })),
       summary: { passed, failed, pending, average },

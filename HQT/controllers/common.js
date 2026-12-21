@@ -44,11 +44,11 @@ function allow(...roles) {
 const staff = allow('daotao');
 const teacher = allow('giangvien');
 const academic = allow('daotao', 'giangvien');
-const termLabel = row => `Học kỳ ${row.Ky} · ${row.Nam}–${row.Nam + 1}`;
+const termLabel = row => `Học kỳ ${row.SoHocKy} · ${row.NamBatDau}–${row.NamBatDau + 1}`;
 const gradeLabel = score => score === null ? 'chuaDu' : score < 5 ? 'chuaDat' : 'dat';
 
 function formatClass(row) {
-  const { Nam, Ky, ...cls } = row;
+  const { NamBatDau, SoHocKy, ...cls } = row;
   return { ...cls, hocKy: termLabel(row) };
 }
 

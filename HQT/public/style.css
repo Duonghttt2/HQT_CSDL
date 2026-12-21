@@ -117,6 +117,13 @@ progress::-moz-progress-bar { border-radius:5px; background:#279b7b }
 /* Bảng và biểu mẫu */
 .card,.transfer { padding:22px 24px; margin-bottom:20px }
 .transfer { width:min(420px,92vw); margin:auto; color:var(--ink) }
+.history { width:min(1060px,96vw) }
+.history .table-wrap { max-height:56vh }
+.history th { position:sticky; top:0 }
+.faculty { display:flex; align-items:center; gap:6px; min-width:185px }
+.faculty select { min-height:36px; padding:7px 8px; max-width:210px }
+.faculty button[hidden] { display:none }
+.term-list { margin-top:20px }
 .transfer p,.card p { margin:8px 0 16px }
 .transfer .alert { margin:12px 0 0 }
 .table-wrap { overflow-x:auto }
@@ -126,6 +133,7 @@ th,td { padding:16px 20px; text-align:left; border-top:1px solid #eaf0ee }
 th { font-size:12px; font-weight:600; color:#526668; background:#f7f9f9; padding-block:13px }
 th:first-child,td:first-child { padding-left:24px }
 tbody tr:hover { background:#f8fbfa }
+td.major { white-space:normal; min-width:9rem; overflow-wrap:anywhere }
 td:has(.btn) { padding-block:9px }
 td .btn+.btn { margin-left:8px }
 .right,.num { text-align:right }
@@ -153,6 +161,13 @@ input:focus,select:focus { border-color:var(--green); outline:3px solid #107a612
 .toast.error { background:#8f1d14 }
 .alert { background:#fff0ed; color:var(--red); margin-bottom:18px }
 
+@media(max-width:1400px) {
+  th,td { padding-inline:10px }
+  th:first-child,td:first-child { padding-left:14px }
+  .faculty { min-width:155px }
+  .faculty select { max-width:175px }
+  .faculty:has(button:not([hidden])) { flex-direction:column; align-items:stretch }
+}
 @media(max-width:1200px) {
   :root { --side:215px }
   .desk main { padding-inline:24px }

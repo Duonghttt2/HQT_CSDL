@@ -1,5 +1,9 @@
 'use strict';
 
+const STUDY_STATES = {
+  dang_hoc: 'Đang học', bao_luu: 'Bảo lưu', thoi_hoc: 'Thôi học', tot_nghiep: 'Đã tốt nghiệp', ngung_hoc: 'Ngừng học',
+};
+
 function fmtDate(iso) {
   if (!iso) return '—';
   const [y, m, d] = String(iso).slice(0, 10).split('-');
@@ -8,14 +12,14 @@ function fmtDate(iso) {
 
 async function renderStudents(route) {
   const q = route.query.get('q') || '';
-  const group = route.query.get('group') || '';
+  const major = route.query.get('major') || '';
   const params = new URLSearchParams();
   if (q) params.set('q', q);
-  if (group) params.set('group', group);
+  if (major) params.set('major', major);
   const data = await api('/api/students' + (params.toString() ? '?' + params.toString() : ''));
 
   const search = textInput({ name: 'q', value: q, placeholder: 'Tìm theo họ tên hoặc mã sinh viên', maxlength: '100' });
-  const groupSelect = selectBox(data.groups.map(g => ({ id: g.id, text: g.ma + ' · ' + g.ten })), group || null, { placeholder: 'Tất cả lớp hành chính' });
+  const majorSelect = selectBox(data.majors.map(g => ({ id: g.id, text: g.ma + ' · ' + g.ten })), major || null, { placeholder: 'Tất cả ngành' });
 
   const filterForm = h('form', {
     class: 'filters',
@@ -23,13 +27,13 @@ async function renderStudents(route) {
       event.preventDefault();
       const next = new URLSearchParams();
       if (search.value.trim()) next.set('q', search.value.trim());
-      if (groupSelect.value) next.set('group', groupSelect.value);
+      if (majorSelect.value) next.set('major', majorSelect.value);
       const query = next.toString();
       goHash('#/students' + (query ? '?' + query : ''));
     },
   },
     field('Tìm kiếm', search),
-    field('Lớp hành chính', groupSelect),
+    field('Ngành', majorSelect),
     h('button', { class: 'btn primary', type: 'submit' }, 'Tìm'),
     h('a', { class: 'btn', href: '#/students' }, 'Xóa lọc'));
 
@@ -39,8 +43,8 @@ async function renderStudents(route) {
         h('td', null, sv.hoTen),
         h('td', null, sv.email),
         h('td', null, fmtDate(sv.ngaySinh)),
-        h('td', null, sv.lopHanhChinh),
-        h('td', null, sv.dangHoc ? h('span', { class: 'badge ok' }, 'Đang học') : h('span', { class: 'badge muted' }, 'Ngừng học')),
+        h('td', { class: 'major' }, sv.nganh),
+        h('td', null, h('span', { class: sv.dangHoc ? 'badge ok' : 'badge muted' }, STUDY_STATES[sv.trangThaiHocTap])),
         h('td', { class: 'right' }, linkButton('Sửa', '#/student/' + sv.id, 'btn small'))))
     : emptyRow(7, 'Không tìm thấy sinh viên phù hợp.');
 
@@ -52,14 +56,14 @@ async function renderStudents(route) {
       h('table', null,
         h('thead', null, h('tr', null,
           h('th', null, 'Mã SV'), h('th', null, 'Họ tên'), h('th', null, 'Email'),
-          h('th', null, 'Ngày sinh'), h('th', null, 'Lớp hành chính'), h('th', null, 'Trạng thái'), h('th', { class: 'right' }, ''))),
+          h('th', null, 'Ngày sinh'), h('th', null, 'Ngành'), h('th', null, 'Trạng thái'), h('th', { class: 'right' }, ''))),
         h('tbody', null, rows))));
 }
 
 async function renderStudentForm(route) {
   const editing = route.id !== null;
-  const [groupsRes, studentRes] = await Promise.all([
-    api('/api/groups'),
+  const [majorsRes, studentRes] = await Promise.all([
+    api('/api/majors'),
     editing ? api('/api/students/' + route.id) : Promise.resolve({ student: null }),
   ]);
   const sv = studentRes.student;
@@ -69,8 +73,9 @@ async function renderStudentForm(route) {
   const tenInput = textInput({ name: 'hoTen', value: sv ? sv.hoTen : '', required: true, maxlength: '120' });
   const emailInput = h('input', { type: 'email', name: 'email', value: sv ? sv.email : '', required: true, maxlength: '200' });
   const ngayInput = h('input', { type: 'date', name: 'ngaySinh', value: sv ? sv.ngaySinh : '', required: true });
-  const lopSelect = selectBox(groupsRes.rows.map(g => ({ id: g.id, text: g.ma + ' · ' + g.ten })), sv ? sv.lopHanhChinhId : null, { placeholder: 'Chọn lớp hành chính' });
-  const dangHocInput = h('input', { type: 'checkbox', name: 'dangHoc', checked: sv ? sv.dangHoc : true });
+  const majorSelect = selectBox(majorsRes.rows.map(g => ({ id: g.id, text: g.ma + ' · ' + g.ten })), sv ? sv.nganhId : null, { placeholder: 'Chọn ngành' });
+  const statusInput = selectBox(Object.entries(STUDY_STATES).map(([id, text]) => ({ id, text })),
+    sv?.trangThaiHocTap ?? 'dang_hoc');
   const submit = h('button', { class: 'btn primary', type: 'submit' }, editing ? 'Lưu thay đổi' : 'Thêm sinh viên');
 
   const form = h('form', {
@@ -83,8 +88,8 @@ async function renderStudentForm(route) {
           hoTen: tenInput.value,
           email: emailInput.value,
           ngaySinh: ngayInput.value,
-          lopHanhChinhId: lopSelect.value,
-          dangHoc: dangHocInput.checked,
+          nganhId: majorSelect.value,
+          trangThaiHocTap: statusInput.value,
         };
         if (editing) await api('/api/students/' + route.id, { method: 'PUT', body });
         else await api('/api/students', { method: 'POST', body });
@@ -102,8 +107,8 @@ async function renderStudentForm(route) {
         field('Họ tên', tenInput),
         field('Email', emailInput),
         field('Ngày sinh', ngayInput),
-        field('Lớp hành chính', lopSelect),
-        h('label', { class: 'field check' }, dangHocInput, 'Đang học')),
+        field('Ngành', majorSelect),
+        field('Trạng thái học tập', statusInput)),
       h('div', { class: 'actions' }, submit, linkButton('Quay lại', '#/students'))));
 
   return h('div', null,
@@ -142,7 +147,7 @@ async function renderMyStudents(route) {
     ? data.rows.map(sv => h('tr', null,
         h('td', null, h('code', null, sv.maSinhVien)),
         h('td', null, sv.hoTen),
-        h('td', null, sv.lopHanhChinh)))
+        h('td', { class: 'major' }, sv.nganh)))
     : emptyRow(3, data.classes.length ? 'Không có sinh viên phù hợp.' : 'Bạn chưa được phân công lớp học phần nào.');
 
   return h('div', null,
@@ -150,6 +155,6 @@ async function renderMyStudents(route) {
     h('div', { class: 'card' }, filterForm),
     h('div', { class: 'table-wrap' },
       h('table', null,
-        h('thead', null, h('tr', null, h('th', null, 'Mã SV'), h('th', null, 'Họ tên'), h('th', null, 'Lớp hành chính'))),
+        h('thead', null, h('tr', null, h('th', null, 'Mã SV'), h('th', null, 'Họ tên'), h('th', null, 'Ngành'))),
         h('tbody', null, rows))));
 }

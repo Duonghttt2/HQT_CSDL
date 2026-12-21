@@ -7,8 +7,11 @@ const { HttpError, bad, parseId, optionalId, code, staff, teacher, academic, ter
 async function save(req, res) {
   const body = req.body ?? {};
   const id = req.params.id ? parseId(req.params.id) : null;
+  if (body.trangThai !== undefined && !['dang_mo', 'da_khoa', 'ket_thuc', 'da_huy'].includes(body.trangThai)) {
+    throw bad('Trạng thái lớp học phần không hợp lệ.');
+  }
   const savedId = await classes.save(req.queryDb, {
-    id, ma: code(body.ma, 'Mã lớp'), mon: parseId(body.monHocId, 'Hãy chọn môn học.'),
+    id, trangThai: body.trangThai ?? null, ma: code(body.ma, 'Mã lớp'), mon: parseId(body.monHocId, 'Hãy chọn môn học.'),
     ky: parseId(body.hocKyId, 'Hãy chọn học kỳ.'), gv: parseId(body.giangVienId, 'Hãy chọn giảng viên.'),
     sucChua: parseId(body.sucChua, 'Sức chứa phải là số nguyên dương.'),
   });
@@ -28,6 +31,13 @@ module.exports = function registerClasses(app) {
     res.json({ subjects, teachers, terms: terms.map(row => ({ id: row.id, text: termLabel(row) })) });
   });
 
+  app.get('/api/classes/:id/history', academic, async (req, res) => {
+    const id = parseId(req.params.id);
+    const [cls] = await classes.list(req.queryDb, id);
+    if (!cls) throw new HttpError(403, 'Bạn không có quyền xem lịch sử của lớp này.');
+    res.json({ rows: await classes.history(req.queryDb, id) });
+  });
+
   app.get('/api/classes/:id', academic, async (req, res) => {
     const id = parseId(req.params.id);
     const canManage = req.user.role === 'daotao';
@@ -35,9 +45,10 @@ module.exports = function registerClasses(app) {
     if (!cls && !canManage) throw new HttpError(403, 'Bạn không phụ trách lớp học phần này.');
     if (!cls) throw new HttpError(404, 'Không tìm thấy lớp học phần.');
     const roster = await classes.roster(req.queryDb, id);
-    const choices = canManage ? await classes.candidates(req.queryDb, cls) : { availableStudents: [], transferClasses: [] };
+    const canEnroll = canManage && cls.trangThai === 'dang_mo';
+    const choices = canEnroll ? await classes.candidates(req.queryDb, cls) : { availableStudents: [], transferClasses: [] };
     res.json({
-      class: { ...formatClass(cls), siSo: roster.length }, canManage, canGrade: !canManage, ...choices,
+      class: { ...formatClass(cls), siSo: roster.length }, canManage, canEnroll, canGrade: !canManage && cls.moNhapDiem, ...choices,
       roster: roster.map(row => ({ ...row, ketQua: gradeLabel(row.tongKet) })),
     });
   });

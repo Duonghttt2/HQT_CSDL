@@ -5,6 +5,7 @@ const ROUTES = {
   students: { roles: ['daotao'], nav: 'students', render: renderStudents },
   'student-form': { roles: ['daotao'], nav: 'students', render: renderStudentForm },
   'my-students': { roles: ['giangvien'], nav: 'my-students', render: renderMyStudents },
+  catalog: { roles: ['daotao'], nav: 'catalog', render: renderCatalog },
   classes: { roles: ['daotao', 'giangvien'], nav: 'classes', render: renderClasses },
   'class-form': { roles: ['daotao'], nav: 'classes', render: renderClassForm },
   class: { roles: ['daotao', 'giangvien'], nav: 'classes', render: renderClass },

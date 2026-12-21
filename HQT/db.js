@@ -10,7 +10,7 @@ const has17 = fs.existsSync(path.join(process.env.SystemRoot || 'C:\\Windows', '
 
 const config = {
   port: Number(process.env.PORT || 5186),
-  dbServer: process.env.DB_SERVER || '(localdb)\\MSSQLLocalDB',
+  dbServer: process.env.DB_SERVER || '.\\SQLEXPRESS',
   dbName: process.env.DB_NAME || 'QLSV_BTL',
   dbDriver: process.env.DB_DRIVER || `ODBC Driver ${has17 ? 17 : 18} for SQL Server`,
   dbUser: process.env.DB_USER || '',
