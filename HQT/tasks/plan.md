@@ -12,6 +12,6 @@ Môn Hệ quản trị cơ sở dữ liệu · Ca thực hành: __________ · B�
 
 **Phần chung:** đọc [hướng dẫn ôn vấn đáp](../database/README.md), thống nhất khóa và ràng buộc trong `schema.sql`, quyền trong `permissions.sql`, sử dụng cùng dữ liệu giả trong `seed.sql` và `catalog-sample.sql`. Mỗi người lưu thay đổi trong tệp của mình để thành viên khác cài lại được bằng `node setup.js`.
 
-**Khi ghép bài:** TV2 dùng hàm của TV5, TV1 gọi thủ tục của TV4. Cài đặt theo thứ tự trong [README](../../README.md). Kiểm tra chéo theo vòng TV1 → TV2 → TV3 → TV4 → TV5 → TV1. Chạy [demo.sql](../database/demo.sql) và lưu kết quả trước/sau để trình bày.
+**Khi ghép bài:** TV2 dùng hàm của TV5, TV1 gọi thủ tục của TV4. Cài đặt theo thứ tự trong [README](../../README.md). Kiểm tra chéo theo vòng TV1 → TV2 → TV3 → TV4 → TV5 → TV1. Chạy [demo.sql](../database/01_BaoCao/PhanChung/demo.sql) và lưu kết quả trước/sau để trình bày.
 
 [Đề cương](../docs/superpowers/specs/2026-12-20-quan-ly-sinh-vien-design.md) · [Ghi chú kỹ thuật](../docs/superpowers/plans/2026-12-20-quan-ly-sinh-vien.md) · [Checklist](todo.md)

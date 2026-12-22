@@ -33,5 +33,5 @@ HTTP 400: dữ liệu sai; 401: thiếu hoặc hết phiên; 403: sai quyền; 4
 
 1. Chạy `node setup.js`, rồi `npm.cmd test`. Kiểm thử tự tạo CSDL tạm. Đối chiếu `tests/unit.test.js` với dữ liệu nhập và `tests/flow.test.js` với kết quả HTTP, SQL và quyền thực thi.
 2. Kiểm tra `UPDLOCK, HOLDLOCK` bằng hai lần ghi danh đồng thời. Hai sinh viên tranh chỗ cuối: đúng một lượt thành công. Cùng một sinh viên vào hai lớp cùng môn/kỳ: cũng chỉ một lượt thành công.
-3. Mở `database/demo.sql` trong SSMS. Đối chiếu số liệu sau chuyển lớp; thử tài khoản khác lớp và kiểm tra quyền `EXECUTE`, `SELECT`, `INSERT` trên từng đối tượng.
+3. Mở `database/01_BaoCao/PhanChung/demo.sql` trong SSMS. Đối chiếu số liệu sau chuyển lớp; thử tài khoản khác lớp và kiểm tra quyền `EXECUTE`, `SELECT`, `INSERT` trên từng đối tượng.
 4. Thử `Chay-Web.cmd` trong bản giải nén sạch, sau đó chạy lại. Kiểm tra `http://localhost:5186/api/health` trả đúng tên CSDL. Chỉ gửi mã nguồn, dữ liệu mẫu, giấy phép tài nguyên và tài liệu.

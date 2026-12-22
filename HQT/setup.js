@@ -65,15 +65,15 @@ async function updateKeysAndObjects(pool, dbName, { upgrade, simplify }) {
       await tx.request().input('oldName', `dbo.${table}.Id`).input('newName', `${table}Id`)
         .query("EXEC sys.sp_rename @oldName, @newName, N'COLUMN'");
     }
-    if (upgrade) await runScript(tx, 'upgrade.sql');
-    if (simplify) await runScript(tx, 'simplify.sql');
-    if (upgrade || simplify) await runScript(tx, 'schema.sql');
-    if (upgrade) await runScript(tx, 'catalog-sample.sql');
+    if (upgrade) await runScript(tx, '02_CaiDat/upgrade.sql');
+    if (simplify) await runScript(tx, '02_CaiDat/simplify.sql');
+    if (upgrade || simplify) await runScript(tx, '02_CaiDat/schema.sql');
+    if (upgrade) await runScript(tx, '02_CaiDat/catalog-sample.sql');
     for (const file of ['TV5_Function.sql', 'TV2_View.sql', 'TV3_Trigger.sql',
       'TV4_Procedure.sql', 'TV1_Transaction.sql']) {
-      await runScript(tx, file, { alter: true });
+      await runScript(tx, `01_BaoCao/${file}`, { alter: true });
     }
-    await runScript(tx, 'permissions.sql');
+    await runScript(tx, '01_BaoCao/PhanChung/permissions.sql');
     await tx.commit();
   } catch (err) {
     await tx.rollback();
@@ -115,7 +115,7 @@ async function prepare(database, { quiet = false } = {}) {
       FROM sys.tables WHERE is_ms_shipped = 0 AND name <> 'sysdiagrams'`);
     const { total, accountColumn, studentColumn, gradeColumn, oldGrade, oldClass, major } = tables.recordset[0];
     if (total === 0) {
-      await runScript(pool, 'schema.sql');
+      await runScript(pool, '02_CaiDat/schema.sql');
       if (!quiet) console.log('Đã tạo bảng và ràng buộc.');
     } else if (!accountColumn || !studentColumn || Boolean(oldGrade) === Boolean(gradeColumn) ||
         Boolean(oldClass) === Boolean(major)) {
@@ -135,8 +135,8 @@ async function prepare(database, { quiet = false } = {}) {
       const tx = pool.transaction();
       await tx.begin();
       try {
-        await runScript(tx, 'seed.sql');
-        await runScript(tx, 'catalog-sample.sql');
+        await runScript(tx, '02_CaiDat/seed.sql');
+        await runScript(tx, '02_CaiDat/catalog-sample.sql');
         await tx.commit();
       } catch (err) {
         await tx.rollback();

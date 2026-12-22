@@ -4,7 +4,7 @@ Bài tập lớn môn **Hệ quản trị cơ sở dữ liệu** (nhóm 5 ngư�
 
 > **Thành viên nhóm mới bắt đầu:** làm theo **mục 1 → 8** để cài, chạy web, mở CSDL và tạo sơ đồ quan hệ. Các mục **10 → 12** dành cho báo cáo và phát triển thêm.
 
-> **Ôn vấn đáp:** mở [hướng dẫn 12 tệp SQL và câu hỏi cho 5 thành viên](HQT/database/README.md), [sơ đồ quan hệ](HQT/docs/erd-unidesk.svg) và [10 truy vấn đối chiếu](HQT/database/demo.sql).
+> **Ôn vấn đáp:** mở [hướng dẫn 12 tệp SQL và câu hỏi cho 5 thành viên](HQT/database/README.md), [sơ đồ quan hệ](HQT/docs/erd-unidesk.svg) và [10 truy vấn đối chiếu](HQT/database/01_BaoCao/PhanChung/demo.sql).
 
 ---
 
@@ -69,7 +69,7 @@ Mặc định web dùng **Windows Authentication** với `.\SQLEXPRESS`. Dấu `
 
 **Nâng cấp từ bản có lớp hành chính**. Đóng web cũ, kiểm tra `DB_SERVER` và `DB_NAME` rồi chạy `HQT\Chay-Web.cmd`. Bộ cài tạo và kiểm tra bản sao lưu `*_before_simplify_*.bak` trong thư mục Backup của SQL Server trước khi đổi cấu trúc. Nếu không sao lưu được, quá trình chuyển đổi sẽ dừng.
 
-[Script rút gọn](HQT/database/simplify.sql) lấy ngành của từng sinh viên từ lớp cũ rồi bỏ `LopHanhChinh` và `NganhMonHoc`. Thông tin lớp hành chính, năm nhập học và chương trình môn theo ngành còn trong bản sao lưu. Các lượt ghi danh, tài khoản và điểm được giữ nguyên. Bộ cài cập nhật cấu trúc, đối tượng SQL và phân quyền trong cùng giao dịch. Không chạy riêng script chuyển đổi hoặc nạp lại dữ liệu mẫu.
+[Script rút gọn](HQT/database/02_CaiDat/simplify.sql) lấy ngành của từng sinh viên từ lớp cũ rồi bỏ `LopHanhChinh` và `NganhMonHoc`. Thông tin lớp hành chính, năm nhập học và chương trình môn theo ngành còn trong bản sao lưu. Các lượt ghi danh, tài khoản và điểm được giữ nguyên. Bộ cài cập nhật cấu trúc, đối tượng SQL và phân quyền trong cùng giao dịch. Không chạy riêng script chuyển đổi hoặc nạp lại dữ liệu mẫu.
 
 Trong SSMS, làm mới **Tables** rồi tạo sơ đồ 11 bảng theo mục 6. Sơ đồ đã lưu trước đây chỉ chứa bố cục cũ. [Xem ngay sơ đồ 11 bảng](HQT/docs/erd-unidesk.svg).
 
@@ -197,7 +197,7 @@ Sau khi lưu, sơ đồ nằm tại `QLSV_BTL → Database Diagrams → dbo.ERD_
 
 ![Tổng quan 11 bảng và các cột khóa của UniDesk](HQT/docs/erd-unidesk.svg)
 
-Xem [sơ đồ quan hệ và tên cột khóa](HQT/docs/superpowers/specs/2026-12-20-quan-ly-sinh-vien-design.md#4-mô-hình-dữ-liệu). Để đối chiếu với CSDL trên máy, chạy [demo.sql](HQT/database/demo.sql) trong SSMS. Bảng kết quả thứ hai liệt kê 13 liên kết theo chiều **bảng tham chiếu · khóa ngoại → bảng được tham chiếu · khóa chính**.
+Xem [sơ đồ quan hệ và tên cột khóa](HQT/docs/superpowers/specs/2026-12-20-quan-ly-sinh-vien-design.md#4-mô-hình-dữ-liệu). Để đối chiếu với CSDL trên máy, chạy [demo.sql](HQT/database/01_BaoCao/PhanChung/demo.sql) trong SSMS. Bảng kết quả thứ hai liệt kê 13 liên kết theo chiều **bảng tham chiếu · khóa ngoại → bảng được tham chiếu · khóa chính**.
 
 ---
 
@@ -241,17 +241,17 @@ Dùng `npm.cmd` thay vì `npm` vì PowerShell có thể chặn `npm.ps1`. Chạy
 
 ## 10. Trình bày 5 phần SQL (khi báo cáo)
 
-Mở SSMS, kết nối đúng server và CSDL tại [api/health](http://localhost:5186/api/health), mặc định `.\SQLEXPRESS` → `QLSV_BTL`. Chạy [HQT/database/demo.sql](HQT/database/demo.sql) trước và sau các thao tác để đối chiếu. Tệp này chỉ đọc dữ liệu. Xem [câu hỏi và kịch bản diễn tập theo thứ tự](HQT/database/README.md) để biết từng bước làm thay đổi số liệu nào.
+Mở SSMS, kết nối đúng server và CSDL tại [api/health](http://localhost:5186/api/health), mặc định `.\SQLEXPRESS` → `QLSV_BTL`. Chạy [HQT/database/01_BaoCao/PhanChung/demo.sql](HQT/database/01_BaoCao/PhanChung/demo.sql) trước và sau các thao tác để đối chiếu. Tệp này chỉ đọc dữ liệu. Xem [câu hỏi và kịch bản diễn tập theo thứ tự](HQT/database/README.md) để biết từng bước làm thay đổi số liệu nào.
 
 | Người | Tệp SQL | Thao tác trên web |
 |---|---|---|
-| TV1 · Transaction | [usp_ChuyenLop](HQT/database/TV1_Transaction.sql) | `daotao` mở **Lớp học phần → CSDL-01**. Chuyển `SV240001` sang `CSDL-02` có một chỗ. Thử chuyển tiếp `SV240006`: lớp đầy, giao dịch hoàn tác và giữ nguyên mã ghi danh cũ. |
-| TV2 · View | [vw_DanhSachLopHocPhan](HQT/database/TV2_View.sql) | Xem danh sách lớp. Đối chiếu hai sinh viên trên và cả người chưa có điểm. |
-| TV3 · Trigger | [trg_GiuSucChuaLop](HQT/database/TV3_Trigger.sql) | Chọn **Sửa lớp** ở `CSDL-01`, thử giảm sức chứa xuống 30 khi sĩ số lớn hơn 30. SQL Server từ chối. |
-| TV4 · Stored Procedure | [usp_GhiDanhSinhVien](HQT/database/TV4_Procedure.sql) | `daotao` thêm hồ sơ `SVTEST`, chọn ngành `CNTT`. Ghi danh vào `CSDL-01`. Sinh viên này không còn trong danh sách được ghi danh cùng môn và kỳ. |
-| TV5 · Function | [fn_TinhTongKet](HQT/database/TV5_Function.sql) | `GV01` mở `CSDL-01` và lưu điểm `8` và `7` cho `SVTEST`. Xem **Kết quả học tập**: tổng kết `7,4`, trạng thái **Đạt**. `GV02` không xem hay sửa được điểm lớp này. |
+| TV1 · Transaction | [usp_ChuyenLop](HQT/database/01_BaoCao/TV1_Transaction.sql) | `daotao` mở **Lớp học phần → CSDL-01**. Chuyển `SV240001` sang `CSDL-02` có một chỗ. Thử chuyển tiếp `SV240006`: lớp đầy, giao dịch hoàn tác và giữ nguyên mã ghi danh cũ. |
+| TV2 · View | [vw_DanhSachLopHocPhan](HQT/database/01_BaoCao/TV2_View.sql) | Xem danh sách lớp. Đối chiếu hai sinh viên trên và cả người chưa có điểm. |
+| TV3 · Trigger | [trg_GiuSucChuaLop](HQT/database/01_BaoCao/TV3_Trigger.sql) | Chọn **Sửa lớp** ở `CSDL-01`, thử giảm sức chứa xuống 30 khi sĩ số lớn hơn 30. SQL Server từ chối. |
+| TV4 · Stored Procedure | [usp_GhiDanhSinhVien](HQT/database/01_BaoCao/TV4_Procedure.sql) | `daotao` thêm hồ sơ `SVTEST`, chọn ngành `CNTT`. Ghi danh vào `CSDL-01`. Sinh viên này không còn trong danh sách được ghi danh cùng môn và kỳ. |
+| TV5 · Function | [fn_TinhTongKet](HQT/database/01_BaoCao/TV5_Function.sql) | `GV01` mở `CSDL-01` và lưu điểm `8` và `7` cho `SVTEST`. Xem **Kết quả học tập**: tổng kết `7,4`, trạng thái **Đạt**. `GV02` không xem hay sửa được điểm lớp này. |
 
-TV1 đặt các lệnh điều khiển giao dịch trong thủ tục `usp_ChuyenLop`. Thủ tục này gọi phần ghi danh của TV4, `COMMIT` khi thành công và `ROLLBACK` nếu có lỗi. Ngoài 5 phần chính, TV2 có thêm `vw_LichSuSuaDiem` và TV3 có thêm `trg_LichSuSuaDiem`. Tổng cộng có **2 View, 2 Function, 2 Trigger và 2 thủ tục** của UniDesk. [Phân quyền](HQT/database/permissions.sql) (3 vai trò SQL, quyền theo bảng/cột, `EXECUTE AS USER` + `SESSION_CONTEXT`) là phần chung.
+TV1 đặt các lệnh điều khiển giao dịch trong thủ tục `usp_ChuyenLop`. Thủ tục này gọi phần ghi danh của TV4, `COMMIT` khi thành công và `ROLLBACK` nếu có lỗi. Ngoài 5 phần chính, TV2 có thêm `vw_LichSuSuaDiem` và TV3 có thêm `trg_LichSuSuaDiem`. Tổng cộng có **2 View, 2 Function, 2 Trigger và 2 thủ tục** của UniDesk. [Phân quyền](HQT/database/01_BaoCao/PhanChung/permissions.sql) (3 vai trò SQL, quyền theo bảng/cột, `EXECUTE AS USER` + `SESSION_CONTEXT`) là phần chung.
 
 ---
 
@@ -263,9 +263,9 @@ TV1 đặt các lệnh điều khiển giao dịch trong thủ tục `usp_Chuyen
 | `controllers/` | Nhận yêu cầu HTTP, kiểm tra phiên, vai trò và dữ liệu; gọi Model và trả JSON. |
 | `public/` | View của MVC: HTML, CSS, JavaScript thuần, biểu tượng và phông chữ cục bộ. Không cần build. |
 | `server.js`, `db.js`, `setup.js` | Máy chủ, cấu hình kết nối, băm mật khẩu, kiểm tra đầu điểm và cài đặt CSDL. |
-| `database/` | [11 bảng và ràng buộc](HQT/database/schema.sql), [dữ liệu mẫu](HQT/database/seed.sql), 5 tệp `TV*.sql`, quyền và truy vấn demo. |
+| `database/` | [11 bảng và ràng buộc](HQT/database/02_CaiDat/schema.sql), [dữ liệu mẫu](HQT/database/02_CaiDat/seed.sql), 5 tệp `TV*.sql`, quyền và truy vấn demo. |
 
-Khởi tạo mới có 6 tài khoản, 6 hồ sơ giảng viên, 114 sinh viên, 6 môn, 7 lớp học phần, 159 ghi danh và 125 dòng điểm. Chỉnh danh mục khoa, ngành, môn và học kỳ trong SQL. [Dữ liệu danh mục minh họa](HQT/database/catalog-sample.sql) chỉ được bổ sung khi cài mới hoặc nâng cấp bộ mẫu. Với dữ liệu ngoài bộ mẫu, bổ sung khoa và ngày học kỳ còn trống theo thực tế. Trên CSDL trống, `setup.js` chạy lần lượt **schema → TV5 → TV2 → TV3 → TV4 → TV1 → permissions → seed → catalog-sample**. Lưu các tệp dạng UTF-8.
+Khởi tạo mới có 6 tài khoản, 6 hồ sơ giảng viên, 114 sinh viên, 6 môn, 7 lớp học phần, 159 ghi danh và 125 dòng điểm. Chỉnh danh mục khoa, ngành, môn và học kỳ trong SQL. [Dữ liệu danh mục minh họa](HQT/database/02_CaiDat/catalog-sample.sql) chỉ được bổ sung khi cài mới hoặc nâng cấp bộ mẫu. Với dữ liệu ngoài bộ mẫu, bổ sung khoa và ngày học kỳ còn trống theo thực tế. Trên CSDL trống, `setup.js` chạy lần lượt **schema → TV5 → TV2 → TV3 → TV4 → TV1 → permissions → seed → catalog-sample**. Lưu các tệp dạng UTF-8.
 
 Sau khi sửa `TV*.sql`, lưu thay đổi vào tệp và chạy `node setup.js`. Bộ cài cập nhật định nghĩa đối tượng SQL và phân quyền, giữ nguyên dữ liệu đã nhập. Các tệp dùng `CREATE` như trong sách; khi chạy lại, `setup.js` tự đổi thành `CREATE OR ALTER`. `seed.sql` chỉ dành cho lần khởi tạo. Nếu sửa bảng hoặc dữ liệu mẫu, dùng CSDL mới để thử hoặc viết lệnh cập nhật riêng cho CSDL đã có. Với bản mẫu cũ có 6 lớp, `daotao` có thể mở thêm `CSDL-02` cùng môn và kỳ với `CSDL-01`, giao `GV02`, sức chứa 1.
 

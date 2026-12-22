@@ -96,7 +96,7 @@ async function checkKeys() {
 test('tên khóa chính và khóa ngoại khớp ở cả 13 quan hệ', checkKeys);
 
 test('demo.sql: đối chiếu đối tượng, khóa ngoại và số liệu trước khi diễn tập', async () => {
-  const demo = fs.readFileSync(path.join(__dirname, '../database/demo.sql'), 'utf8');
+  const demo = fs.readFileSync(path.join(__dirname, '../database/01_BaoCao/PhanChung/demo.sql'), 'utf8');
   const { recordsets } = await pool.request().query(demo);
   assert.equal(recordsets.length, 10);
   assert.equal(recordsets[0].length, 8);

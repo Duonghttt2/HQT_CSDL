@@ -16,4 +16,4 @@ Mỗi dòng chỉ ra tệp xử lý cùng tên trong `controllers/`, `models/` v
 
 Sinh viên chỉ có hồ sơ do trường quản lý. Không có tài khoản sinh viên. Phòng đào tạo thực hiện mọi thao tác ghi danh, gỡ và chuyển lớp.
 
-Danh mục khoa, ngành, môn và học kỳ được chuẩn bị trong SQL Server. [Đề cương và ERD](../docs/superpowers/specs/2026-12-20-quan-ly-sinh-vien-design.md) · [Quyền SQL](../database/permissions.sql)
+Danh mục khoa, ngành, môn và học kỳ được chuẩn bị trong SQL Server. [Đề cương và ERD](../docs/superpowers/specs/2026-12-20-quan-ly-sinh-vien-design.md) · [Quyền SQL](../database/01_BaoCao/PhanChung/permissions.sql)

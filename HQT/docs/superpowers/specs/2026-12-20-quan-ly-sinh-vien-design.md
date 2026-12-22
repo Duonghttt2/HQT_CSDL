@@ -69,7 +69,7 @@ erDiagram
     TaiKhoan |o--o{ LichSuSuaDiem : TaiKhoanId
 ```
 
-Mỗi đường nối ghi tên cột khóa chính ở bảng bên trái và khóa ngoại cùng tên ở bảng bên phải. Ví dụ: `SinhVien.SinhVienId` được tham chiếu bởi `GhiDanh.SinhVienId`. Xem các ràng buộc trong [schema.sql](../../../database/schema.sql). `TaiKhoan` lưu tên đăng nhập, mật khẩu đã băm bằng scrypt, vai trò và tình trạng khóa.
+Mỗi đường nối ghi tên cột khóa chính ở bảng bên trái và khóa ngoại cùng tên ở bảng bên phải. Ví dụ: `SinhVien.SinhVienId` được tham chiếu bởi `GhiDanh.SinhVienId`. Xem các ràng buộc trong [schema.sql](../../../database/02_CaiDat/schema.sql). `TaiKhoan` lưu tên đăng nhập, mật khẩu đã băm bằng scrypt, vai trò và tình trạng khóa.
 
 | Thực thể | Dữ liệu và ràng buộc chính |
 |---|---|
@@ -105,7 +105,7 @@ Chạy trên Windows x64 với Node.js 22 trở lên, Express 5, SQL Server Expr
 
 ## 6. Kịch bản nghiệm thu chung
 
-Dùng một bản mẫu mới: 114 sinh viên, 7 lớp học phần, 159 ghi danh và 125 dòng điểm. `CSDL-01` do `GV01` phụ trách có 34/40 sinh viên. `CSDL-02` của `GV02` có 0/1 sinh viên, cùng môn và học kỳ. Chạy [demo.sql](../../../database/demo.sql) trước và sau khi thao tác để đối chiếu.
+Dùng một bản mẫu mới: 114 sinh viên, 7 lớp học phần, 159 ghi danh và 125 dòng điểm. `CSDL-01` do `GV01` phụ trách có 34/40 sinh viên. `CSDL-02` của `GV02` có 0/1 sinh viên, cùng môn và học kỳ. Chạy [demo.sql](../../../database/01_BaoCao/PhanChung/demo.sql) trước và sau khi thao tác để đối chiếu.
 
 | Bước | Thao tác | Kết quả mong đợi |
 |---|---|---|
@@ -135,4 +135,4 @@ Chạy `npm.cmd test` để kiểm tra thêm các trường hợp đồng thời
 
 **Cách tính Transaction:** SQL Server không lưu Transaction như một đối tượng độc lập. TV1 đóng gói giao dịch trong `usp_ChuyenLop`. TV4 kiểm tra `@@TRANCOUNT`; nếu được TV1 gọi, TV4 để giao dịch ngoài quyết định hoàn tất hoặc hoàn tác. Nhóm cần xác nhận cách tính này với giảng viên.
 
-**Phần chung:** cài [permissions.sql](../../../database/permissions.sql) sau 5 tệp nghiệp vụ; dùng `demo.sql` để trình bày quyền trên từng đối tượng và kiểm tra chéo với quyền trên web.
+**Phần chung:** cài [permissions.sql](../../../database/01_BaoCao/PhanChung/permissions.sql) sau 5 tệp nghiệp vụ; dùng `demo.sql` để trình bày quyền trên từng đối tượng và kiểm tra chéo với quyền trên web.
