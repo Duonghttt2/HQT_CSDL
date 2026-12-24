@@ -2,7 +2,7 @@
 
 const reports = require('../models/reports');
 const classes = require('../models/classes');
-const { HttpError, academic, optionalId, gradeLabel, termLabel, formatClass } = require('./common');
+const { HttpError, academic, optionalCode, sectionKey, gradeLabel, termLabel, formatClass } = require('./common');
 
 module.exports = function registerReports(app) {
   app.get('/api/dashboard', academic, async (req, res) => {
@@ -13,7 +13,7 @@ module.exports = function registerReports(app) {
 
   app.get('/api/reports', academic, async (req, res) => {
     const filters = {
-      term: optionalId(req.query.term), section: optionalId(req.query.section), student: optionalId(req.query.student),
+      term: optionalCode(req.query.term), section: req.query.section ? sectionKey(req.query.section) : null, student: optionalCode(req.query.student),
     };
     const { rows, summary, terms, sections, students } = await reports.report(req.queryDb, filters, req.user.role === 'daotao');
     if (filters.section && !sections.some(s => s.id === filters.section)) throw new HttpError(403, 'Bạn không có quyền xem lớp học phần này.');
@@ -21,7 +21,7 @@ module.exports = function registerReports(app) {
     const { passed, failed, pending, average } = summary;
     res.json({
       rows: rows.map(r => ({
-        maSinhVien: r.MaSinhVien, hoTen: r.HoTen, nganh: r.Nganh, lopHocPhan: r.LopHocPhan,
+        maSinhVien: r.MaSinhVien, hoTen: r.HoTen, nganh: r.Nganh, lopHocPhan: r.MaLopHocPhan,
         monHoc: r.MonHoc, hocKy: termLabel(r), quaTrinh: r.DiemQuaTrinh, thi: r.DiemThi,
         tongKet: r.TongKet, ketQua: r.XepLoai ?? gradeLabel(r.TongKet),
       })),

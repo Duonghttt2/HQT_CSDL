@@ -1,12 +1,13 @@
 -- TV4 · Thủ tục (Murach ch. 15) + khóa khi ghi danh đồng thời (ch. 16).
 CREATE PROCEDURE dbo.usp_GhiDanhSinhVien
-    @SinhVienId INT,
-    @LopHocPhanId INT
+    @MaSinhVien NVARCHAR(20),
+    @MaHocKy NVARCHAR(20),
+    @MaLopHocPhan NVARCHAR(20)
 AS
 BEGIN
     -- Khi được TV1 gọi, giao dịch ngoài quyết định COMMIT hoặc ROLLBACK.
     DECLARE @TuMo BIT = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
-    DECLARE @TrangThai NVARCHAR(20), @MonHocId INT, @HocKyId INT, @SiSoToiDa INT;
+    DECLARE @TrangThai NVARCHAR(20), @MaMonHoc NVARCHAR(20), @SiSoToiDa INT;
 
     BEGIN TRY
         IF @TuMo = 1 BEGIN TRANSACTION;
@@ -15,16 +16,16 @@ BEGIN
         IF NOT EXISTS (
             SELECT 1
             FROM dbo.SinhVien WITH (UPDLOCK, HOLDLOCK)
-            WHERE SinhVienId = @SinhVienId AND TrangThaiHocTap = N'dang_hoc')
+            WHERE MaSinhVien = @MaSinhVien AND TrangThaiHocTap = N'dang_hoc')
             THROW 51003, N'Hãy chọn sinh viên đang học.', 1;
 
         -- Khóa dòng lớp để hai sinh viên không cùng lấy chỗ cuối.
-        SELECT @TrangThai = TrangThai, @MonHocId = MonHocId,
-               @HocKyId = HocKyId, @SiSoToiDa = SiSoToiDa
+        SELECT @TrangThai = TrangThai, @MaMonHoc = MaMonHoc,
+               @SiSoToiDa = SiSoToiDa
         FROM dbo.LopHocPhan WITH (UPDLOCK, HOLDLOCK)
-        WHERE LopHocPhanId = @LopHocPhanId;
+        WHERE MaHocKy = @MaHocKy AND MaLopHocPhan = @MaLopHocPhan;
 
-        IF @MonHocId IS NULL
+        IF @MaMonHoc IS NULL
             THROW 51004, N'Không tìm thấy lớp học phần.', 1;
 
         IF @TrangThai <> N'dang_mo'
@@ -33,17 +34,17 @@ BEGIN
         IF EXISTS (
             SELECT 1
             FROM dbo.GhiDanh gd
-            JOIN dbo.LopHocPhan l ON l.LopHocPhanId = gd.LopHocPhanId
-            WHERE gd.SinhVienId = @SinhVienId
-              AND l.MonHocId = @MonHocId
-              AND l.HocKyId = @HocKyId)
+            JOIN dbo.LopHocPhan l ON l.MaHocKy = gd.MaHocKy AND l.MaLopHocPhan = gd.MaLopHocPhan
+            WHERE gd.MaSinhVien = @MaSinhVien
+              AND l.MaMonHoc = @MaMonHoc
+              AND l.MaHocKy = @MaHocKy)
             THROW 51005, N'Sinh viên đã học môn này trong cùng học kỳ.', 1;
 
-        IF (SELECT COUNT(*) FROM dbo.GhiDanh WHERE LopHocPhanId = @LopHocPhanId) >= @SiSoToiDa
+        IF (SELECT COUNT(*) FROM dbo.GhiDanh WHERE MaHocKy = @MaHocKy AND MaLopHocPhan = @MaLopHocPhan) >= @SiSoToiDa
             THROW 51006, N'Lớp đã hết chỗ.', 1;
 
-        INSERT dbo.GhiDanh (SinhVienId, LopHocPhanId)
-        VALUES (@SinhVienId, @LopHocPhanId);
+        INSERT dbo.GhiDanh (MaSinhVien, MaHocKy, MaLopHocPhan)
+        VALUES (@MaSinhVien, @MaHocKy, @MaLopHocPhan);
 
         IF @TuMo = 1 COMMIT TRANSACTION;
     END TRY

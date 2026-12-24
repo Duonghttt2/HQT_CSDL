@@ -17,23 +17,23 @@ GRANT SELECT ON dbo.TaiKhoan TO ud_xacthuc;
 GRANT UPDATE ON dbo.TaiKhoan (SoLanDangNhapSai, ThoiDiemHetKhoa) TO ud_xacthuc;
 GRANT SELECT ON dbo.GiangVien TO ud_xacthuc;
 
-GRANT SELECT ON dbo.TaiKhoan (TaiKhoanId, TenDangNhap, VaiTro, BiKhoa, ThoiDiemHetKhoa) TO rl_QuanTri;
+GRANT SELECT ON dbo.TaiKhoan (MaTaiKhoan, VaiTro, BiKhoa, ThoiDiemHetKhoa) TO rl_QuanTri;
 GRANT INSERT ON dbo.TaiKhoan TO rl_QuanTri;
 GRANT UPDATE ON dbo.TaiKhoan (BiKhoa, SoLanDangNhapSai, ThoiDiemHetKhoa) TO rl_QuanTri;
 GRANT SELECT, INSERT ON dbo.GiangVien TO rl_QuanTri;
 
 GRANT SELECT ON dbo.Khoa TO rl_QuanTri, rl_DaoTao;
-GRANT UPDATE ON dbo.GiangVien (KhoaId) TO rl_QuanTri;
+GRANT UPDATE ON dbo.GiangVien (MaKhoa) TO rl_QuanTri;
 GRANT SELECT ON dbo.vw_LichSuSuaDiem TO rl_DaoTao, rl_GiangVien;
 GRANT SELECT ON dbo.vw_DanhSachLopHocPhan TO rl_DaoTao, rl_GiangVien;
 GRANT EXECUTE ON OBJECT::dbo.fn_XepLoaiKetQua TO rl_DaoTao, rl_GiangVien;
 GRANT SELECT ON dbo.LopHocPhan TO rl_DaoTao, rl_GiangVien;
 GRANT SELECT ON dbo.MonHoc TO rl_DaoTao, rl_GiangVien;
 GRANT SELECT ON dbo.HocKy TO rl_DaoTao, rl_GiangVien;
-GRANT SELECT ON dbo.GiangVien (GiangVienId, MaGiangVien, HoTen, KhoaId) TO rl_DaoTao, rl_GiangVien;
+GRANT SELECT ON dbo.GiangVien (MaGiangVien, HoTen, MaKhoa) TO rl_DaoTao, rl_GiangVien;
 
-GRANT SELECT ON dbo.GiangVien (TaiKhoanId) TO rl_DaoTao;
-GRANT SELECT ON dbo.TaiKhoan (TaiKhoanId, VaiTro) TO rl_DaoTao;
+GRANT SELECT ON dbo.GiangVien (MaTaiKhoan) TO rl_DaoTao;
+GRANT SELECT ON dbo.TaiKhoan (MaTaiKhoan, VaiTro) TO rl_DaoTao;
 GRANT SELECT ON dbo.Nganh TO rl_DaoTao;
 GRANT SELECT, INSERT, UPDATE ON dbo.SinhVien TO rl_DaoTao;
 GRANT INSERT, UPDATE ON dbo.LopHocPhan TO rl_DaoTao;
@@ -41,8 +41,8 @@ GRANT SELECT, DELETE ON dbo.GhiDanh TO rl_DaoTao;
 GRANT EXECUTE ON dbo.usp_GhiDanhSinhVien TO rl_DaoTao;
 GRANT EXECUTE ON dbo.usp_ChuyenLop TO rl_DaoTao;
 
--- Ứng dụng kiểm tra phân công và mã ghi danh trong cùng giao dịch lưu điểm.
-GRANT SELECT ON dbo.KetQuaHocTap (GhiDanhId) TO rl_GiangVien;
+-- Ứng dụng kiểm tra phân công và khóa ghi danh trong cùng giao dịch lưu điểm.
+GRANT SELECT ON dbo.KetQuaHocTap (MaSinhVien, MaHocKy, MaLopHocPhan) TO rl_GiangVien;
 GRANT INSERT ON dbo.KetQuaHocTap TO rl_GiangVien;
 GRANT UPDATE ON dbo.KetQuaHocTap (DiemQuaTrinh, DiemThi) TO rl_GiangVien;
 GO

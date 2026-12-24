@@ -10,6 +10,8 @@ Các thay đổi từ bản đầu: tách truy vấn ra khỏi `server.js`, chuy
 
 ## Truy vết thao tác trên web
 
+Tham số `:id` nhận mã tài khoản, mã sinh viên hoặc cặp `MaHocKy~MaLopHocPhan` (ví dụ `2026-HK1~CSDL-01`) tùy đường dẫn. Trường `lopMoi` cũng nhận cặp mã này.
+
 | API | Điều kiện và kết quả |
 |---|---|
 | `POST /api/login`, `POST /api/logout`, `GET /api/me` | Sai 5 lần khóa 15 phút. Phiên trong bộ nhớ, hết hạn sau 4 giờ, thu hồi ngay khi khóa. |
@@ -18,13 +20,13 @@ Các thay đổi từ bản đầu: tách truy vấn ra khỏi `server.js`, chuy
 | `GET /api/catalog` | Phòng đào tạo xem ngành và môn học và các mốc của học kỳ. |
 | `GET /api/classes/:id/history` | Phòng đào tạo hoặc giảng viên phụ trách xem lịch sử sửa điểm của lớp. |
 | `GET /api/majors` | Danh sách ngành cho bộ lọc và biểu mẫu sinh viên. |
-| `GET/POST /api/students`, `PUT /api/students/:id` | Đào tạo lọc theo `?major=<id>`, thêm và sửa hồ sơ với `nganhId`. Ngừng học giữ ghi danh cũ. |
+| `GET/POST /api/students`, `PUT /api/students/:id` | Đào tạo lọc theo `?major=<maNganh>`, thêm và sửa hồ sơ với `maNganh`. Ngừng học giữ ghi danh cũ. |
 | `GET /api/my-students`, `GET /api/classes/:id` | Giới hạn theo vai trò và phân công; danh sách có cả người thiếu điểm. |
 | `POST /api/classes`, `PUT /api/classes/:id` | Đào tạo phân công tài khoản giảng dạy. Trigger kiểm tra tất cả lớp bị sửa. |
-| `POST /api/classes/:id/enroll` | Chỉ phòng đào tạo. Nhận `studentId`. `usp_GhiDanhSinhVien` khóa sinh viên và lớp trước khi kiểm tra và ghi. |
-| `DELETE /api/classes/:id/enroll/:enrollmentId` | Chặn gỡ nếu có ít nhất một điểm. Khóa ngoại từ `KetQuaHocTap` bảo vệ ghi danh. |
-| `POST /api/classes/:id/transfer` | Nhận `enrollmentId`, `targetClassId`. TV1 xóa ghi danh cũ, gọi TV4 trong cùng giao dịch. Lỗi ở TV4 sẽ khôi phục dòng cũ. |
-| `PUT /api/classes/:id/grade` | Nhận `enrollmentId`, `quaTrinh`, `thi`. Đối chiếu giảng viên, lớp và ghi danh trong cùng giao dịch. Trả điểm và kết quả từ View. |
+| `POST /api/classes/:id/enroll` | Chỉ phòng đào tạo. Nhận `maSinhVien`. `usp_GhiDanhSinhVien` khóa sinh viên và lớp trước khi kiểm tra và ghi. |
+| `DELETE /api/classes/:id/enroll/:maSinhVien` | Chặn gỡ nếu có ít nhất một điểm. Khóa ngoại từ `KetQuaHocTap` bảo vệ ghi danh. |
+| `POST /api/classes/:id/transfer` | Nhận `maSinhVien`, `lopMoi`. TV1 xóa ghi danh cũ, gọi TV4 trong cùng giao dịch. Lỗi ở TV4 sẽ khôi phục dòng cũ. |
+| `PUT /api/classes/:id/grade` | Nhận `maSinhVien`, `quaTrinh`, `thi`. Đối chiếu giảng viên, lớp và ghi danh trong cùng giao dịch. Trả điểm và kết quả từ View. |
 | `GET /api/dashboard`, `GET /api/reports` | Thống kê số sinh viên riêng biệt và số lượt ghi danh; báo cáo lọc theo `term`, `section`, `student`. |
 
 HTTP 400: dữ liệu sai; 401: thiếu hoặc hết phiên; 403: sai quyền; 404: không tìm thấy bản ghi trong lớp; 409: xung đột nghiệp vụ. Máy chủ chỉ trả thông báo SQL do nhóm định nghĩa hoặc thông báo lỗi chung.

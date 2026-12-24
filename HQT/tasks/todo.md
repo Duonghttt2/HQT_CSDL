@@ -3,7 +3,7 @@
 ## Đã kiểm tra trên máy phát triển
 
 - [x] Cài CSDL trống, tạo 11 bảng, 13 liên kết, dữ liệu mẫu, 5 phần SQL chính, 2 đối tượng lịch sử và 3 vai trò nghiệp vụ. Chạy lại bộ cài giữ nguyên dữ liệu.
-- [x] TV1: chuyển lớp thành công; lớp đích đầy thì khôi phục cả mã ghi danh cũ. Chặn chuyển người đã có điểm thành phần.
+- [x] TV1: chuyển lớp thành công; lớp đích đầy thì khôi phục cả lượt ghi danh cũ. Chặn chuyển người đã có điểm thành phần.
 - [x] TV2: View trả cả người chưa có điểm và giới hạn danh sách theo giảng viên.
 - [x] TV3: từ chối sức chứa dưới sĩ số, chặn đổi môn/kỳ của lớp có ghi danh và thử cập nhật nhiều dòng.
 - [x] TV4: thử hai yêu cầu ghi danh tranh một chỗ và hai yêu cầu xếp cùng sinh viên vào hai lớp cùng môn/kỳ.

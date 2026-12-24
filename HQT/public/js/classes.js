@@ -80,9 +80,9 @@ function transferDialog(cls, row, choices) {
       submit.disabled = true;
       try {
         await api(`/api/classes/${cls.id}/transfer`, { method: 'POST',
-          body: { enrollmentId: row.ghiDanhId, targetClassId: select.value } });
+          body: { maSinhVien: row.maSinhVien, lopMoi: select.value } });
         dialog.close();
-        notify('Đã chuyển ' + row.maSinhVien + ' sang lớp ' + choices.find(c => c.id === Number(select.value)).ma + '.');
+        notify('Đã chuyển ' + row.maSinhVien + ' sang lớp ' + choices.find(c => c.id === select.value).ma + '.');
         render();
       } catch (err) {
         error.textContent = err.message;
@@ -114,7 +114,7 @@ async function renderClass(route) {
                 if (!select.value) return notify('Hãy chọn sinh viên.', 'error');
                 btn.disabled = true;
                 try {
-                  await api('/api/classes/' + route.id + '/enroll', { method: 'POST', body: { studentId: select.value } });
+                  await api('/api/classes/' + route.id + '/enroll', { method: 'POST', body: { maSinhVien: select.value } });
                   notify('Đã ghi danh sinh viên.');
                   render();
                 } catch (err) {
@@ -152,7 +152,7 @@ async function renderClass(route) {
           const save = actionButton('Lưu', async () => {
             const res = await api('/api/classes/' + route.id + '/grade', {
               method: 'PUT',
-              body: { enrollmentId: row.ghiDanhId, quaTrinh: qtInput.value, thi: thiInput.value },
+              body: { maSinhVien: row.maSinhVien, quaTrinh: qtInput.value, thi: thiInput.value },
             });
             totalCell.textContent = fmtScore(res.tongKet);
             resultCell.replaceChildren(ketQuaBadge(res.ketQua));
@@ -170,7 +170,7 @@ async function renderClass(route) {
           if (data.transferClasses.length) actionCell.append(actionButton('Chuyển lớp',
             () => transferDialog(cls, row, data.transferClasses), { className: 'btn small' }));
           actionCell.appendChild(actionButton('Gỡ', async () => {
-            await api('/api/classes/' + route.id + '/enroll/' + row.ghiDanhId, { method: 'DELETE' });
+            await api('/api/classes/' + route.id + '/enroll/' + row.maSinhVien, { method: 'DELETE' });
             notify('Đã gỡ ' + row.maSinhVien + ' khỏi lớp.');
             render();
           }, { className: 'btn small danger', confirmText: 'Gỡ ' + row.hoTen + ' (' + row.maSinhVien + ') khỏi lớp học phần?' }));
@@ -219,9 +219,9 @@ async function renderClassForm(route) {
   if (editing && !cls) throw new Error('Không tìm thấy lớp học phần.');
 
   const maInput = textInput({ name: 'ma', value: cls ? cls.ma : '', placeholder: 'Ví dụ: CSDL-01', required: true, maxlength: '20' });
-  const monSelect = selectBox(options.subjects, cls ? cls.monHocId : null, { placeholder: 'Chọn môn học' });
-  const kySelect = selectBox(options.terms, cls ? cls.hocKyId : null, { placeholder: 'Chọn học kỳ' });
-  const gvSelect = selectBox(options.teachers, cls ? cls.giangVienId : null, { placeholder: 'Chọn giảng viên' });
+  const monSelect = selectBox(options.subjects, cls ? cls.maMonHoc : null, { placeholder: 'Chọn môn học' });
+  const kySelect = selectBox(options.terms, cls ? cls.maHocKy : null, { placeholder: 'Chọn học kỳ' });
+  const gvSelect = selectBox(options.teachers, cls ? cls.maGiangVien : null, { placeholder: 'Chọn giảng viên' });
   const statusInput = selectBox(Object.entries(CLASS_STATES).map(([id, text]) => ({ id, text })), cls?.trangThai ?? 'dang_mo');
   const sucChuaInput = h('input', { type: 'number', name: 'sucChua', min: '1', step: '1', value: cls ? String(cls.sucChua) : '40', required: true });
   const submit = h('button', { class: 'btn primary', type: 'submit' }, editing ? 'Lưu thay đổi' : 'Mở lớp học phần');
@@ -233,16 +233,16 @@ async function renderClassForm(route) {
       try {
         const body = {
           ma: maInput.value,
-          monHocId: monSelect.value,
-          hocKyId: kySelect.value,
-          giangVienId: gvSelect.value,
+          maMonHoc: monSelect.value,
+          maHocKy: kySelect.value,
+          maGiangVien: gvSelect.value,
           sucChua: sucChuaInput.value,
           trangThai: statusInput.value,
         };
         if (editing) {
-          await api('/api/classes/' + route.id, { method: 'PUT', body });
+          const saved = await api('/api/classes/' + route.id, { method: 'PUT', body });
           notify('Đã cập nhật lớp học phần.');
-          goHash('#/class/' + route.id);
+          goHash('#/class/' + saved.id);
         } else {
           const created = await api('/api/classes', { method: 'POST', body });
           notify('Đã mở lớp học phần.');

@@ -20,7 +20,7 @@ async function runScript(connection, file, { alter = false } = {}) {
   }
 }
 
-async function updateKeysAndObjects(pool, dbName, { upgrade, simplify }) {
+async function prepareMigration(pool, dbName, simplify) {
   const tables = ['TaiKhoan', 'Khoa', 'Nganh', 'GiangVien',
     'SinhVien', 'MonHoc', 'HocKy', 'LopHocPhan', 'GhiDanh'];
   if (simplify) tables.push('LopHanhChinh');
@@ -36,7 +36,7 @@ async function updateKeysAndObjects(pool, dbName, { upgrade, simplify }) {
       throw new Error(`Cột định danh của bảng dbo.${table} không khớp lược đồ UniDesk.`);
     }
   }
-  if ((simplify || upgrade || legacy.length) && dbName === config.dbName) {
+  if (dbName === config.dbName) {
     // Bản cũ có thể vẫn chạy ngay cả khi /api/health không phản hồi.
     const probe = net.createServer().listen(config.port, '127.0.0.1');
     try {
@@ -47,17 +47,17 @@ async function updateKeysAndObjects(pool, dbName, { upgrade, simplify }) {
     } finally {
       probe.close();
     }
-    if (simplify) {
-      // Đường dẫn tương đối dùng thư mục sao lưu mặc định của SQL Server.
-      const backup = `${dbName}_before_simplify_${Date.now()}.bak`;
-      await pool.request().input('backup', backup).query(`
-        BACKUP DATABASE [${dbName}] TO DISK = @backup WITH COPY_ONLY, CHECKSUM;
-        RESTORE VERIFYONLY FROM DISK = @backup WITH CHECKSUM;`);
-      console.log(`Đã sao lưu và kiểm tra ${backup} trong thư mục Backup của SQL Server.`);
-    }
   }
+  const backup = `${dbName}_before_codes_${Date.now()}.bak`;
+  await pool.request().input('backup', backup).query(`
+    BACKUP DATABASE [${dbName}] TO DISK = @backup WITH COPY_ONLY, CHECKSUM;
+    RESTORE VERIFYONLY FROM DISK = @backup WITH CHECKSUM;`);
+  console.log(`Đã sao lưu và kiểm tra ${backup} trong thư mục Backup của SQL Server.`);
+  return legacy;
+}
 
-  // sp_rename giữ nguyên ràng buộc nhưng không sửa nội dung view, trigger và thủ tục.
+async function updateKeysAndObjects(pool, dbName, { upgrade, simplify, migrate, fresh }) {
+  const legacy = migrate ? await prepareMigration(pool, dbName, simplify) : [];
   const tx = pool.transaction();
   await tx.begin();
   try {
@@ -67,19 +67,31 @@ async function updateKeysAndObjects(pool, dbName, { upgrade, simplify }) {
     }
     if (upgrade) await runScript(tx, '02_CaiDat/upgrade.sql');
     if (simplify) await runScript(tx, '02_CaiDat/simplify.sql');
-    if (upgrade || simplify) await runScript(tx, '02_CaiDat/schema.sql');
+    if (migrate) await runScript(tx, '02_CaiDat/migrate-codes.sql');
+    if (migrate || fresh) await runScript(tx, '02_CaiDat/schema.sql');
     if (upgrade) await runScript(tx, '02_CaiDat/catalog-sample.sql');
     for (const file of ['TV5_Function.sql', 'TV2_View.sql', 'TV3_Trigger.sql',
       'TV4_Procedure.sql', 'TV1_Transaction.sql']) {
       await runScript(tx, `01_BaoCao/${file}`, { alter: true });
     }
     await runScript(tx, '01_BaoCao/PhanChung/permissions.sql');
+    if (fresh) {
+      await runScript(tx, '02_CaiDat/seed.sql');
+      await runScript(tx, '02_CaiDat/catalog-sample.sql');
+    }
     await tx.commit();
   } catch (err) {
-    await tx.rollback();
+    try {
+      await tx.rollback();
+    } catch (rollbackError) {
+      // SQL Server có thể đã tự hủy giao dịch khi lệnh DDL thất bại.
+      const number = rollbackError.number ?? rollbackError.originalError?.number;
+      if (number !== 3903 && rollbackError.code !== 'EABORT') {
+        throw new AggregateError([err, rollbackError], `${err.message} Lỗi hoàn tác: ${rollbackError.message}`);
+      }
+    }
     throw err;
   }
-  return legacy.length;
 }
 
 async function prepare(database, { quiet = false } = {}) {
@@ -111,40 +123,27 @@ async function prepare(database, { quiet = false } = {}) {
         COL_LENGTH('dbo.SinhVien','LopHanhChinhId') AS oldClass,
         COL_LENGTH('dbo.SinhVien','NganhId') AS major,
         COL_LENGTH('dbo.KetQua','GhiDanhId') AS oldGrade,
-        COL_LENGTH('dbo.KetQuaHocTap','GhiDanhId') AS gradeColumn
+        COL_LENGTH('dbo.KetQuaHocTap','GhiDanhId') AS gradeColumn,
+        COL_LENGTH('dbo.TaiKhoan','MaTaiKhoan') AS accountCode,
+        COL_LENGTH('dbo.KetQuaHocTap','MaHocKy') AS termCode
       FROM sys.tables WHERE is_ms_shipped = 0 AND name <> 'sysdiagrams'`);
-    const { total, accountColumn, studentColumn, gradeColumn, oldGrade, oldClass, major } = tables.recordset[0];
-    if (total === 0) {
-      await runScript(pool, '02_CaiDat/schema.sql');
-      if (!quiet) console.log('Đã tạo bảng và ràng buộc.');
-    } else if (!accountColumn || !studentColumn || Boolean(oldGrade) === Boolean(gradeColumn) ||
-        Boolean(oldClass) === Boolean(major)) {
+    const { total, accountColumn, studentColumn, gradeColumn, oldGrade, oldClass, major, accountCode, termCode } = tables.recordset[0];
+    const fresh = total === 0;
+    const migrate = !fresh && !accountCode && !termCode;
+    const recognized = migrate
+      ? Boolean(oldGrade) !== Boolean(gradeColumn) && Boolean(oldClass) !== Boolean(major)
+      : accountCode && termCode && !oldGrade && !oldClass && !gradeColumn && !major;
+    if (!fresh && (!accountColumn || !studentColumn || !recognized)) {
       throw new Error(`CSDL ${dbName} không khớp lược đồ UniDesk. Hãy chọn DB_NAME khác trong .env.`);
     }
 
-    const renamed = await updateKeysAndObjects(pool, dbName, { upgrade: !!oldGrade, simplify: !!oldClass });
+    await updateKeysAndObjects(pool, dbName, { upgrade: !!oldGrade, simplify: !!oldClass, migrate, fresh });
     if (oldClass && !quiet) console.log('Đã chuyển sinh viên sang ngành và rút gọn còn 11 bảng.');
-    if (renamed && !quiet) console.log(`Đã đổi tên ${renamed} cột khóa chính, giữ nguyên dữ liệu và khóa ngoại.`);
+    if (migrate && !quiet) console.log('Đã chuyển các bảng sang khóa theo mã.');
     if (!quiet) console.log('Đã cập nhật 5 phần SQL và quyền truy cập.');
 
-    // seed.sql tham chiếu các ID bắt đầu từ 1, chỉ nạp khi chưa có bảng nào cấp ID.
-    const data = await pool.request().query(`
-      SELECT COUNT(*) AS n FROM sys.identity_columns
-      WHERE last_value IS NOT NULL AND OBJECT_NAME(object_id) <> 'sysdiagrams'`);
-    if (data.recordset[0].n === 0) {
-      const tx = pool.transaction();
-      await tx.begin();
-      try {
-        await runScript(tx, '02_CaiDat/seed.sql');
-        await runScript(tx, '02_CaiDat/catalog-sample.sql');
-        await tx.commit();
-      } catch (err) {
-        await tx.rollback();
-        throw err;
-      }
-      seeded = true;
-      if (!quiet) console.log('Đã nạp dữ liệu mẫu.');
-    }
+    seeded = fresh;
+    if (fresh && !quiet) console.log('Đã tạo bảng và nạp dữ liệu mẫu.');
   } finally {
     await pool.close();
   }

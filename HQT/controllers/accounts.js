@@ -4,7 +4,12 @@ const crypto = require('node:crypto');
 const { config, hashPassword, verifyPassword } = require('../db');
 const { queryFor } = require('../models/query');
 const accounts = require('../models/accounts');
-const { HttpError, bad, text, parseId, optionalId, person, code, allow } = require('./common');
+const { HttpError, bad, text, parseCode, optionalCode, person, code, allow } = require('./common');
+
+function accountCode(value) {
+  if (!/^[A-Za-z0-9._-]{3,50}$/.test(value)) throw bad('Mã tài khoản không hợp lệ.');
+  return value;
+}
 
 const roles = { admin: 'Giảng viên quản trị', daotao: 'Giảng viên phụ trách đào tạo', giangvien: 'Giảng viên' };
 const admin = allow('admin');
@@ -80,25 +85,26 @@ function registerAccounts(app, pool) {
     }
     if (!Object.hasOwn(roles, role)) throw bad('Vai trò không hợp lệ.');
     const id = await accounts.create(req.queryDb, {
-      username, role, khoaId: optionalId(body.khoaId), ma: code(body.maGiangVien, 'Mã giảng viên'), ...person(body), hash: hashPassword(password),
+      username, role, maKhoa: optionalCode(body.maKhoa), ma: code(body.maGiangVien, 'Mã giảng viên'), ...person(body), hash: hashPassword(password),
     });
     res.status(201).json({ ok: true, id });
   });
 
   app.put('/api/accounts/:id/faculty', admin, async (req, res) => {
-    if (!await accounts.assignFaculty(req.queryDb, parseId(req.params.id), parseId(req.body?.khoaId))) {
+    if (!await accounts.assignFaculty(req.queryDb, accountCode(req.params.id), parseCode(req.body?.maKhoa))) {
       throw new HttpError(404, 'Không tìm thấy giảng viên.');
     }
     res.json({ ok: true });
   });
 
   app.post('/api/accounts/:id/lock', admin, async (req, res) => {
-    const id = parseId(req.params.id);
+    const id = accountCode(req.params.id);
     const locked = req.body?.locked;
     if (typeof locked !== 'boolean') throw bad('Trạng thái khóa không hợp lệ.');
-    if (id === req.user.id) throw bad('Không thể tự khóa tài khoản của mình.');
-    if (!await accounts.lock(req.queryDb, id, locked)) throw new HttpError(404, 'Không tìm thấy tài khoản.');
-    if (locked) revoke(id);
+    if (id.toLowerCase() === req.user.id.toLowerCase()) throw bad('Không thể tự khóa tài khoản của mình.');
+    const account = await accounts.lock(req.queryDb, id, locked);
+    if (!account) throw new HttpError(404, 'Không tìm thấy tài khoản.');
+    if (locked) revoke(account);
     res.json({ ok: true });
   });
 }

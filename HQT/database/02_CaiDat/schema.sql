@@ -6,8 +6,7 @@ GO
 IF OBJECT_ID(N'dbo.TaiKhoan', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.TaiKhoan (
-        TaiKhoanId           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_TaiKhoan PRIMARY KEY,
-        TenDangNhap          NVARCHAR(50)  NOT NULL CONSTRAINT UQ_TaiKhoan_TenDangNhap UNIQUE,
+        MaTaiKhoan           NVARCHAR(50)  NOT NULL CONSTRAINT PK_TaiKhoan PRIMARY KEY,
         MatKhauHash          NVARCHAR(200) NOT NULL,
         VaiTro               NVARCHAR(20)  NOT NULL CONSTRAINT CK_TaiKhoan_VaiTro CHECK (VaiTro IN (N'admin', N'daotao', N'giangvien')),
         BiKhoa               BIT           NOT NULL CONSTRAINT DF_TaiKhoan_BiKhoa DEFAULT (0),
@@ -20,8 +19,7 @@ GO
 IF OBJECT_ID(N'dbo.Khoa', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Khoa (
-        KhoaId               INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Khoa PRIMARY KEY,
-        MaKhoa               NVARCHAR(20)  NOT NULL CONSTRAINT UQ_Khoa_Ma UNIQUE,
+        MaKhoa               NVARCHAR(20)  NOT NULL CONSTRAINT PK_Khoa PRIMARY KEY,
         TenKhoa              NVARCHAR(120) NOT NULL
     );
 END;
@@ -30,10 +28,9 @@ GO
 IF OBJECT_ID(N'dbo.Nganh', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Nganh (
-        NganhId              INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Nganh PRIMARY KEY,
-        MaNganh              NVARCHAR(20)  NOT NULL CONSTRAINT UQ_Nganh_Ma UNIQUE,
+        MaNganh              NVARCHAR(20)  NOT NULL CONSTRAINT PK_Nganh PRIMARY KEY,
         TenNganh             NVARCHAR(120) NOT NULL,
-        KhoaId               INT NOT NULL CONSTRAINT FK_Nganh_Khoa FOREIGN KEY REFERENCES dbo.Khoa(KhoaId)
+        MaKhoa               NVARCHAR(20) NOT NULL CONSTRAINT FK_Nganh_Khoa FOREIGN KEY REFERENCES dbo.Khoa(MaKhoa)
     );
 END;
 GO
@@ -41,13 +38,12 @@ GO
 IF OBJECT_ID(N'dbo.GiangVien', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.GiangVien (
-        GiangVienId          INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_GiangVien PRIMARY KEY,
-        MaGiangVien          NVARCHAR(20)  NOT NULL CONSTRAINT UQ_GiangVien_Ma UNIQUE,
+        MaGiangVien          NVARCHAR(20)  NOT NULL CONSTRAINT PK_GiangVien PRIMARY KEY,
         HoTen                NVARCHAR(120) NOT NULL,
         Email                NVARCHAR(200) NOT NULL,
-        TaiKhoanId           INT NOT NULL CONSTRAINT UQ_GiangVien_TaiKhoan UNIQUE
-                    CONSTRAINT FK_GiangVien_TaiKhoan FOREIGN KEY REFERENCES dbo.TaiKhoan(TaiKhoanId),
-        KhoaId               INT NULL CONSTRAINT FK_GiangVien_Khoa REFERENCES dbo.Khoa(KhoaId)
+        MaTaiKhoan           NVARCHAR(50) NOT NULL CONSTRAINT UQ_GiangVien_TaiKhoan UNIQUE
+                    CONSTRAINT FK_GiangVien_TaiKhoan FOREIGN KEY REFERENCES dbo.TaiKhoan(MaTaiKhoan),
+        MaKhoa               NVARCHAR(20) NULL CONSTRAINT FK_GiangVien_Khoa REFERENCES dbo.Khoa(MaKhoa)
     );
 END;
 GO
@@ -55,12 +51,11 @@ GO
 IF OBJECT_ID(N'dbo.SinhVien', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.SinhVien (
-        SinhVienId           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_SinhVien PRIMARY KEY,
-        MaSinhVien           NVARCHAR(20)  NOT NULL CONSTRAINT UQ_SinhVien_Ma UNIQUE,
+        MaSinhVien           NVARCHAR(20)  NOT NULL CONSTRAINT PK_SinhVien PRIMARY KEY,
         HoTen                NVARCHAR(120) NOT NULL,
         Email                NVARCHAR(200) NOT NULL,
         NgaySinh             DATE          NOT NULL,
-        NganhId              INT NOT NULL CONSTRAINT FK_SinhVien_Nganh FOREIGN KEY REFERENCES dbo.Nganh(NganhId),
+        MaNganh              NVARCHAR(20) NOT NULL CONSTRAINT FK_SinhVien_Nganh FOREIGN KEY REFERENCES dbo.Nganh(MaNganh),
         TrangThaiHocTap      NVARCHAR(20) NOT NULL CONSTRAINT DF_SinhVien_TrangThaiHocTap DEFAULT N'dang_hoc'
             CONSTRAINT CK_SinhVien_TrangThaiHocTap CHECK
                 (TrangThaiHocTap IN (N'dang_hoc', N'bao_luu', N'thoi_hoc', N'tot_nghiep', N'ngung_hoc'))
@@ -71,11 +66,10 @@ GO
 IF OBJECT_ID(N'dbo.MonHoc', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.MonHoc (
-        MonHocId             INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_MonHoc PRIMARY KEY,
-        MaMonHoc             NVARCHAR(20)  NOT NULL CONSTRAINT UQ_MonHoc_Ma UNIQUE,
+        MaMonHoc             NVARCHAR(20)  NOT NULL CONSTRAINT PK_MonHoc PRIMARY KEY,
         TenMonHoc            NVARCHAR(120) NOT NULL,
         SoTinChi             INT NOT NULL CONSTRAINT CK_MonHoc_SoTinChi CHECK (SoTinChi > 0),
-        KhoaId               INT NULL CONSTRAINT FK_MonHoc_Khoa REFERENCES dbo.Khoa(KhoaId)
+        MaKhoa               NVARCHAR(20) NULL CONSTRAINT FK_MonHoc_Khoa REFERENCES dbo.Khoa(MaKhoa)
     );
 END;
 GO
@@ -83,9 +77,10 @@ GO
 IF OBJECT_ID(N'dbo.HocKy', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.HocKy (
-        HocKyId              INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_HocKy PRIMARY KEY,
+        MaHocKy              NVARCHAR(20) NOT NULL CONSTRAINT PK_HocKy PRIMARY KEY,
         NamBatDau            INT NOT NULL CONSTRAINT CK_HocKy_Nam CHECK (NamBatDau BETWEEN 1900 AND 2200),
         SoHocKy              INT NOT NULL CONSTRAINT CK_HocKy_Ky CHECK (SoHocKy BETWEEN 1 AND 3),
+        CONSTRAINT CK_HocKy_Ma CHECK (MaHocKy = CONCAT(NamBatDau, N'-HK', SoHocKy)),
         CONSTRAINT UQ_HocKy_Nam_Ky UNIQUE (NamBatDau, SoHocKy),
         NgayBatDau           DATE NULL,
         NgayKetThuc          DATE NULL,
@@ -102,15 +97,14 @@ GO
 IF OBJECT_ID(N'dbo.LopHocPhan', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.LopHocPhan (
-        LopHocPhanId         INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LopHocPhan PRIMARY KEY,
         MaLopHocPhan         NVARCHAR(20) NOT NULL,
         SiSoToiDa            INT NOT NULL CONSTRAINT CK_LopHocPhan_SiSoToiDa CHECK (SiSoToiDa > 0),
-        HocKyId              INT NOT NULL CONSTRAINT FK_LopHocPhan_HocKy FOREIGN KEY REFERENCES dbo.HocKy(HocKyId),
-        MonHocId             INT NOT NULL CONSTRAINT FK_LopHocPhan_MonHoc FOREIGN KEY REFERENCES dbo.MonHoc(MonHocId),
-        GiangVienId          INT NOT NULL CONSTRAINT FK_LopHocPhan_GiangVien FOREIGN KEY REFERENCES dbo.GiangVien(GiangVienId),
+        MaHocKy              NVARCHAR(20) NOT NULL CONSTRAINT FK_LopHocPhan_HocKy FOREIGN KEY REFERENCES dbo.HocKy(MaHocKy),
+        MaMonHoc             NVARCHAR(20) NOT NULL CONSTRAINT FK_LopHocPhan_MonHoc FOREIGN KEY REFERENCES dbo.MonHoc(MaMonHoc),
+        MaGiangVien          NVARCHAR(20) NOT NULL CONSTRAINT FK_LopHocPhan_GiangVien FOREIGN KEY REFERENCES dbo.GiangVien(MaGiangVien),
         TrangThai            NVARCHAR(20) NOT NULL CONSTRAINT DF_LopHocPhan_TrangThai DEFAULT N'dang_mo'
             CONSTRAINT CK_LopHocPhan_TrangThai CHECK (TrangThai IN (N'dang_mo', N'da_khoa', N'ket_thuc', N'da_huy')),
-        CONSTRAINT UQ_LopHocPhan_HocKy_Ma UNIQUE (HocKyId, MaLopHocPhan)
+        CONSTRAINT PK_LopHocPhan PRIMARY KEY (MaHocKy, MaLopHocPhan)
     );
 END;
 GO
@@ -118,11 +112,13 @@ GO
 IF OBJECT_ID(N'dbo.GhiDanh', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.GhiDanh (
-        GhiDanhId      INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_GhiDanh PRIMARY KEY,
-        SinhVienId           INT NOT NULL CONSTRAINT FK_GhiDanh_SinhVien FOREIGN KEY REFERENCES dbo.SinhVien(SinhVienId),
-        LopHocPhanId         INT NOT NULL CONSTRAINT FK_GhiDanh_LopHocPhan FOREIGN KEY REFERENCES dbo.LopHocPhan(LopHocPhanId),
+        MaSinhVien           NVARCHAR(20) NOT NULL,
+        MaHocKy              NVARCHAR(20) NOT NULL,
+        MaLopHocPhan         NVARCHAR(20) NOT NULL,
         ThoiDiemGhiDanh      DATETIME2 NOT NULL CONSTRAINT DF_GhiDanh_ThoiDiem DEFAULT (SYSUTCDATETIME()),
-        CONSTRAINT UQ_GhiDanh_SinhVien_LopHocPhan UNIQUE (SinhVienId, LopHocPhanId)
+        CONSTRAINT PK_GhiDanh PRIMARY KEY (MaSinhVien, MaHocKy, MaLopHocPhan),
+        CONSTRAINT FK_GhiDanh_SinhVien FOREIGN KEY (MaSinhVien) REFERENCES dbo.SinhVien(MaSinhVien) ON UPDATE CASCADE,
+        CONSTRAINT FK_GhiDanh_LopHocPhan FOREIGN KEY (MaHocKy, MaLopHocPhan) REFERENCES dbo.LopHocPhan(MaHocKy, MaLopHocPhan) ON UPDATE CASCADE
     );
 END;
 GO
@@ -130,8 +126,12 @@ GO
 IF OBJECT_ID(N'dbo.KetQuaHocTap', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.KetQuaHocTap (
-        GhiDanhId      INT NOT NULL CONSTRAINT PK_KetQuaHocTap PRIMARY KEY
-                  CONSTRAINT FK_KetQuaHocTap_GhiDanh FOREIGN KEY REFERENCES dbo.GhiDanh(GhiDanhId),
+        MaSinhVien           NVARCHAR(20) NOT NULL,
+        MaHocKy              NVARCHAR(20) NOT NULL,
+        MaLopHocPhan         NVARCHAR(20) NOT NULL,
+        CONSTRAINT PK_KetQuaHocTap PRIMARY KEY (MaSinhVien, MaHocKy, MaLopHocPhan),
+        CONSTRAINT FK_KetQuaHocTap_GhiDanh FOREIGN KEY (MaSinhVien, MaHocKy, MaLopHocPhan)
+            REFERENCES dbo.GhiDanh(MaSinhVien, MaHocKy, MaLopHocPhan) ON UPDATE CASCADE,
         DiemQuaTrinh         DECIMAL(4,2) NULL CONSTRAINT CK_KetQuaHocTap_QuaTrinh CHECK (DiemQuaTrinh BETWEEN 0 AND 10),
         DiemThi              DECIMAL(4,2) NULL CONSTRAINT CK_KetQuaHocTap_Thi CHECK (DiemThi BETWEEN 0 AND 10),
         CONSTRAINT CK_KetQuaHocTap_CoDiem CHECK (DiemQuaTrinh IS NOT NULL OR DiemThi IS NOT NULL),
@@ -143,10 +143,13 @@ GO
 IF OBJECT_ID(N'dbo.LichSuSuaDiem', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.LichSuSuaDiem (
-        LichSuSuaDiemId      INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LichSuSuaDiem PRIMARY KEY,
-        GhiDanhId      INT NOT NULL CONSTRAINT FK_LichSuSuaDiem_KetQuaHocTap
-            REFERENCES dbo.KetQuaHocTap(GhiDanhId),
-        TaiKhoanId           INT NULL CONSTRAINT FK_LichSuSuaDiem_TaiKhoan REFERENCES dbo.TaiKhoan(TaiKhoanId),
+        MaSinhVien           NVARCHAR(20) NOT NULL,
+        MaHocKy              NVARCHAR(20) NOT NULL,
+        MaLopHocPhan         NVARCHAR(20) NOT NULL,
+        CONSTRAINT PK_LichSuSuaDiem PRIMARY KEY (MaSinhVien, MaHocKy, MaLopHocPhan, ThoiDiemSua),
+        CONSTRAINT FK_LichSuSuaDiem_KetQuaHocTap FOREIGN KEY (MaSinhVien, MaHocKy, MaLopHocPhan)
+            REFERENCES dbo.KetQuaHocTap(MaSinhVien, MaHocKy, MaLopHocPhan) ON UPDATE CASCADE,
+        MaTaiKhoan           NVARCHAR(50) NULL CONSTRAINT FK_LichSuSuaDiem_TaiKhoan REFERENCES dbo.TaiKhoan(MaTaiKhoan),
         DiemQuaTrinhCu       DECIMAL(4,2) NULL,
         DiemThiCu            DECIMAL(4,2) NULL,
         DiemQuaTrinhMoi      DECIMAL(4,2) NULL,
@@ -156,14 +159,10 @@ BEGIN
 END;
 GO
 
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_LichSuSuaDiem_DangKy' AND object_id = OBJECT_ID(N'dbo.LichSuSuaDiem'))
-    CREATE INDEX IX_LichSuSuaDiem_DangKy ON dbo.LichSuSuaDiem(GhiDanhId, LichSuSuaDiemId DESC);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SinhVien_NganhId' AND object_id = OBJECT_ID(N'dbo.SinhVien'))
-    CREATE INDEX IX_SinhVien_NganhId ON dbo.SinhVien(NganhId);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_LopHocPhan_GiangVienId' AND object_id = OBJECT_ID(N'dbo.LopHocPhan'))
-    CREATE INDEX IX_LopHocPhan_GiangVienId ON dbo.LopHocPhan(GiangVienId);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_LopHocPhan_HocKyId' AND object_id = OBJECT_ID(N'dbo.LopHocPhan'))
-    CREATE INDEX IX_LopHocPhan_HocKyId ON dbo.LopHocPhan(HocKyId);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_GhiDanh_LopHocPhanId' AND object_id = OBJECT_ID(N'dbo.GhiDanh'))
-    CREATE INDEX IX_GhiDanh_LopHocPhanId ON dbo.GhiDanh(LopHocPhanId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SinhVien_MaNganh' AND object_id = OBJECT_ID(N'dbo.SinhVien'))
+    CREATE INDEX IX_SinhVien_MaNganh ON dbo.SinhVien(MaNganh);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_LopHocPhan_MaGiangVien' AND object_id = OBJECT_ID(N'dbo.LopHocPhan'))
+    CREATE INDEX IX_LopHocPhan_MaGiangVien ON dbo.LopHocPhan(MaGiangVien);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_GhiDanh_Lop' AND object_id = OBJECT_ID(N'dbo.GhiDanh'))
+    CREATE INDEX IX_GhiDanh_Lop ON dbo.GhiDanh(MaHocKy, MaLopHocPhan);
 GO

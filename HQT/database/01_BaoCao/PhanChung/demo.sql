@@ -14,10 +14,11 @@ ORDER BY o.name;
 
 -- 2. Mỗi dòng mô tả một khóa ngoại và khóa chính được tham chiếu.
 SELECT OBJECT_NAME(f.parent_object_id) AS BangThamChieu,
-       COL_NAME(f.parent_object_id, f.parent_column_id) AS KhoaNgoai,
+       STRING_AGG(COL_NAME(f.parent_object_id, f.parent_column_id), ', ') WITHIN GROUP (ORDER BY f.constraint_column_id) AS KhoaNgoai,
        OBJECT_NAME(f.referenced_object_id) AS BangDuocThamChieu,
-       COL_NAME(f.referenced_object_id, f.referenced_column_id) AS KhoaChinh
+       STRING_AGG(COL_NAME(f.referenced_object_id, f.referenced_column_id), ', ') WITHIN GROUP (ORDER BY f.constraint_column_id) AS KhoaChinh
 FROM sys.foreign_key_columns f
+GROUP BY f.constraint_object_id, f.parent_object_id, f.referenced_object_id
 ORDER BY BangThamChieu, KhoaNgoai;
 
 -- 3. TV5: nhận biết điểm 0, làm tròn ở ngưỡng đạt và giữ NULL.
@@ -29,17 +30,17 @@ SELECT dbo.fn_XepLoaiKetQua(dbo.fn_TinhTongKet(8, 7)) AS Dat,
        dbo.fn_XepLoaiKetQua(dbo.fn_TinhTongKet(4, 4)) AS ChuaDat,
        dbo.fn_XepLoaiKetQua(dbo.fn_TinhTongKet(8, NULL)) AS ChuaDu;
 
--- 5. TV2 + TV1: so sánh lớp và mã ghi danh sau COMMIT hoặc ROLLBACK.
-SELECT HocKyId, MaSinhVien, HoTen, GhiDanhId, LopHocPhan, DiemQuaTrinh, DiemThi, TongKet
+-- 5. TV2 + TV1: so sánh lớp và sinh viên sau COMMIT hoặc ROLLBACK.
+SELECT MaHocKy, MaSinhVien, HoTen, MaLopHocPhan, DiemQuaTrinh, DiemThi, TongKet
 FROM dbo.vw_DanhSachLopHocPhan
-WHERE LopHocPhan IN (N'CSDL-01', N'CSDL-02')
+WHERE MaLopHocPhan IN (N'CSDL-01', N'CSDL-02')
   AND MaSinhVien IN (N'SV240001', N'SV240005', N'SV240006', N'SVTEST')
-ORDER BY HocKyId, MaSinhVien;
+ORDER BY MaHocKy, MaSinhVien;
 
 -- 6. TV3 + TV4: lớp trống phải có sĩ số bằng 0. Đối chiếu sau khi sửa sức chứa hoặc ghi danh.
-SELECT l.HocKyId, l.MaLopHocPhan, l.SiSoToiDa, COUNT(g.GhiDanhId) AS SiSo, l.SiSoToiDa - COUNT(g.GhiDanhId) AS ConTrong
-FROM dbo.LopHocPhan l LEFT JOIN dbo.GhiDanh g ON g.LopHocPhanId = l.LopHocPhanId
-GROUP BY l.HocKyId, l.LopHocPhanId, l.MaLopHocPhan, l.SiSoToiDa ORDER BY l.MaLopHocPhan;
+SELECT l.MaHocKy, l.MaLopHocPhan, l.SiSoToiDa, COUNT(g.MaSinhVien) AS SiSo, l.SiSoToiDa - COUNT(g.MaSinhVien) AS ConTrong
+FROM dbo.LopHocPhan l LEFT JOIN dbo.GhiDanh g ON g.MaHocKy = l.MaHocKy AND g.MaLopHocPhan = l.MaLopHocPhan
+GROUP BY l.MaHocKy, l.MaLopHocPhan, l.SiSoToiDa ORDER BY l.MaLopHocPhan;
 
 -- 7. Quyền cấp cho từng vai trò. Cot = NULL là quyền trên toàn đối tượng.
 SELECT r.name AS VaiTro, u.name AS NguoiDung, p.permission_name AS Quyen,
@@ -52,15 +53,15 @@ WHERE r.name IN (N'rl_QuanTri', N'rl_DaoTao', N'rl_GiangVien') AND p.class = 1
 ORDER BY VaiTro, DoiTuong, Quyen, Cot;
 
 -- 8. Số hồ sơ theo ngành, kể cả ngành chưa có sinh viên.
-SELECT n.MaNganh, n.TenNganh, COUNT(s.SinhVienId) AS SoSinhVien
-FROM dbo.Nganh n LEFT JOIN dbo.SinhVien s ON s.NganhId = n.NganhId
-GROUP BY n.NganhId, n.MaNganh, n.TenNganh ORDER BY n.MaNganh;
+SELECT n.MaNganh, n.TenNganh, COUNT(s.MaSinhVien) AS SoSinhVien
+FROM dbo.Nganh n LEFT JOIN dbo.SinhVien s ON s.MaNganh = n.MaNganh
+GROUP BY n.MaNganh, n.TenNganh ORDER BY n.MaNganh;
 
 -- 9. Lần nhập điểm đầu tiên không phải là lần sửa.
-SELECT TOP (30) * FROM dbo.vw_LichSuSuaDiem ORDER BY LichSuSuaDiemId DESC;
+SELECT TOP (30) * FROM dbo.vw_LichSuSuaDiem ORDER BY ThoiDiemSua DESC;
 
 -- 10. Mỗi dòng của view là một lượt ghi danh. Có một điểm thành phần vẫn chưa đủ tính tổng kết.
-SELECT COUNT(DISTINCT SinhVienId) AS SinhVienDaGhiDanh, COUNT(*) AS LuotGhiDanh,
+SELECT COUNT(DISTINCT MaSinhVien) AS SinhVienDaGhiDanh, COUNT(*) AS LuotGhiDanh,
        COUNT(CASE WHEN DiemQuaTrinh IS NOT NULL OR DiemThi IS NOT NULL THEN 1 END) AS CoBanGhiDiem,
        COUNT(TongKet) AS DuDiem, COUNT(*) - COUNT(TongKet) AS ChuaDuDiem,
        COUNT(CASE WHEN TongKet >= 5 THEN 1 END) AS Dat,

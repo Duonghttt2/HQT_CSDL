@@ -73,7 +73,7 @@ async function renderStudentForm(route) {
   const tenInput = textInput({ name: 'hoTen', value: sv ? sv.hoTen : '', required: true, maxlength: '120' });
   const emailInput = h('input', { type: 'email', name: 'email', value: sv ? sv.email : '', required: true, maxlength: '200' });
   const ngayInput = h('input', { type: 'date', name: 'ngaySinh', value: sv ? sv.ngaySinh : '', required: true });
-  const majorSelect = selectBox(majorsRes.rows.map(g => ({ id: g.id, text: g.ma + ' · ' + g.ten })), sv ? sv.nganhId : null, { placeholder: 'Chọn ngành' });
+  const majorSelect = selectBox(majorsRes.rows.map(g => ({ id: g.id, text: g.ma + ' · ' + g.ten })), sv ? sv.maNganh : null, { placeholder: 'Chọn ngành' });
   const statusInput = selectBox(Object.entries(STUDY_STATES).map(([id, text]) => ({ id, text })),
     sv?.trangThaiHocTap ?? 'dang_hoc');
   const submit = h('button', { class: 'btn primary', type: 'submit' }, editing ? 'Lưu thay đổi' : 'Thêm sinh viên');
@@ -88,7 +88,7 @@ async function renderStudentForm(route) {
           hoTen: tenInput.value,
           email: emailInput.value,
           ngaySinh: ngayInput.value,
-          nganhId: majorSelect.value,
+          maNganh: majorSelect.value,
           trangThaiHocTap: statusInput.value,
         };
         if (editing) await api('/api/students/' + route.id, { method: 'PUT', body });

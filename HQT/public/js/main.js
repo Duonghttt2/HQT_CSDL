@@ -22,13 +22,13 @@ function currentRoute() {
 
   if (first === 'student') {
     if (parts[1] === 'new') return { name: 'student-form', id: null, query, valid: true };
-    const id = Number(parts[1]);
-    return { name: 'student-form', id, query, valid: Number.isInteger(id) && id > 0 };
+    const id = parts[1] || '';
+    return { name: 'student-form', id, query, valid: /^[A-Za-z0-9._-]{1,20}$/.test(id) };
   }
   if (first === 'class-new') return { name: 'class-form', id: null, query, valid: true };
   if (first === 'class') {
-    const id = Number(parts[1]);
-    const valid = Number.isInteger(id) && id > 0;
+    const id = parts[1] || '';
+    const valid = /^\d{4}-HK[123]~[A-Za-z0-9._-]{1,20}$/i.test(id);
     if (parts[2] === 'edit') return { name: 'class-form', id, query, valid };
     return { name: 'class', id, query, valid };
   }

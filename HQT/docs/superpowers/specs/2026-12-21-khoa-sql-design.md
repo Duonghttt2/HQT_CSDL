@@ -1,5 +1,7 @@
-# Tên cột khóa trong UniDesk
+# Khóa nghiệp vụ trong UniDesk
 
-Mỗi khóa chính tự tăng mang tên `<TênBảng>Id` để trùng với tên khóa ngoại tham chiếu đến nó. `KetQuaHocTap.GhiDanhId` dùng chung khóa với `GhiDanh`, vì mỗi lượt ghi danh có thể chưa có điểm hoặc có một dòng kết quả. Mã nghiệp vụ như `MaSinhVien` độc lập với khóa tự tăng.
+Các bảng danh mục và hồ sơ có khóa chính là mã dạng chuỗi, giữ cả số 0 ở đầu. `MaTaiKhoan` là tên đăng nhập; `MaHocKy` ghép năm bắt đầu với số học kỳ, ví dụ `2026-HK1`.
 
-Chỉ đặt bí danh trong truy vấn sẽ không đổi tên cột trong SSMS. Đổi tên cột tại chỗ bằng `sp_rename` giữ nguyên bảng, giá trị, bộ đếm và ràng buộc. Cập nhật các đối tượng SQL phụ thuộc trong cùng giao dịch. Hồ sơ sinh viên tham chiếu trực tiếp đến ngành qua `NganhId`.
+`LopHocPhan` có khóa `(MaHocKy, MaLopHocPhan)`. Thêm `MaSinhVien` vào đầu cặp này để xác định một lượt `GhiDanh`. `KetQuaHocTap` dùng chung ba cột đó làm PK và FK, nên một lượt có tối đa một kết quả. Thêm `ThoiDiemSua` vào cuối bộ ba để xác định từng dòng `LichSuSuaDiem`.
+
+Khi đổi mã sinh viên hoặc mã lớp, `ON UPDATE CASCADE` cập nhật cả ghi danh, kết quả và lịch sử. Các mã danh mục khác cần giữ ổn định khi đang có tham chiếu. [Bộ cài](../../../setup.js) sao lưu, kiểm tra bản sao rồi chuyển các liên kết cũ trong một giao dịch. Nếu chuyển đổi thất bại, kiểm tra thông báo lỗi và dữ liệu trước khi chạy lại. Để quay về phiên bản trước, khôi phục bản sao vào CSDL riêng và dùng cùng mã nguồn cũ.

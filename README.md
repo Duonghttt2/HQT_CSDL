@@ -4,7 +4,7 @@ Bài tập lớn môn **Hệ quản trị cơ sở dữ liệu** (nhóm 5 ngư�
 
 > **Thành viên nhóm mới bắt đầu:** làm theo **mục 1 → 8** để cài, chạy web, mở CSDL và tạo sơ đồ quan hệ. Các mục **10 → 12** dành cho báo cáo và phát triển thêm.
 
-> **Ôn vấn đáp:** mở [hướng dẫn 12 tệp SQL và câu hỏi cho 5 thành viên](HQT/database/README.md), [sơ đồ quan hệ](HQT/docs/erd-unidesk.svg) và [10 truy vấn đối chiếu](HQT/database/01_BaoCao/PhanChung/demo.sql).
+> **Ôn vấn đáp:** mở [hướng dẫn 13 tệp SQL và câu hỏi cho 5 thành viên](HQT/database/README.md), [sơ đồ quan hệ](HQT/docs/10_66HTTT2_CSDL_UniDesk.pdf) và [10 truy vấn đối chiếu](HQT/database/01_BaoCao/PhanChung/demo.sql).
 
 ---
 
@@ -67,11 +67,13 @@ Mặc định web dùng **Windows Authentication** với `.\SQLEXPRESS`. Dấu `
 
 **Nếu đã dùng LocalDB**, hãy đóng web cũ trước khi chạy bản mới. Hai instance lưu dữ liệu riêng, kể cả khi CSDL trùng tên. Việc đổi server không tự sao chép dữ liệu hoặc sơ đồ từ LocalDB. Để tiếp tục dùng bản cũ, đặt `DB_SERVER=(localdb)\MSSQLLocalDB` trong `HQT\.env`. Để dùng Express, kiểm tra xem `.env` có còn trỏ đến LocalDB không.
 
-**Nâng cấp từ bản có lớp hành chính**. Đóng web cũ, kiểm tra `DB_SERVER` và `DB_NAME` rồi chạy `HQT\Chay-Web.cmd`. Bộ cài tạo và kiểm tra bản sao lưu `*_before_simplify_*.bak` trong thư mục Backup của SQL Server trước khi đổi cấu trúc. Nếu không sao lưu được, quá trình chuyển đổi sẽ dừng.
+**Nâng cấp sang khóa theo mã.** Đóng web cũ, kiểm tra `DB_SERVER` và `DB_NAME` rồi chạy `HQT\Chay-Web.cmd`. Bộ cài tạo và kiểm tra bản sao lưu `*_before_codes_*.bak` trong thư mục Backup của SQL Server trước khi đổi cấu trúc. Nếu không sao lưu được, quá trình chuyển đổi sẽ dừng.
 
-[Script rút gọn](HQT/database/02_CaiDat/simplify.sql) lấy ngành của từng sinh viên từ lớp cũ rồi bỏ `LopHanhChinh` và `NganhMonHoc`. Thông tin lớp hành chính, năm nhập học và chương trình môn theo ngành còn trong bản sao lưu. Các lượt ghi danh, tài khoản và điểm được giữ nguyên. Bộ cài cập nhật cấu trúc, đối tượng SQL và phân quyền trong cùng giao dịch. Không chạy riêng script chuyển đổi hoặc nạp lại dữ liệu mẫu.
+[Script chuyển đổi](HQT/database/02_CaiDat/migrate-codes.sql) tra mã từ các liên kết hiện có, kiểm tra dữ liệu và thay khóa trong cùng giao dịch với các đối tượng SQL. Nếu có lỗi, giao dịch được hoàn tác. Khi cần quay về bản cũ, khôi phục bản sao vào CSDL riêng và dùng mã nguồn tương ứng. Đăng nhập lại sau khi nâng cấp, mở lớp từ danh sách để lấy đường dẫn mới như `#/class/2026-HK1~CSDL-01`.
 
-Trong SSMS, làm mới **Tables** rồi tạo sơ đồ 11 bảng theo mục 6. Sơ đồ đã lưu trước đây chỉ chứa bố cục cũ. [Xem ngay sơ đồ 11 bảng](HQT/docs/erd-unidesk.svg).
+Với bản còn lớp hành chính, [script rút gọn](HQT/database/02_CaiDat/simplify.sql) lấy ngành của từng sinh viên từ lớp cũ rồi bỏ `LopHanhChinh` và `NganhMonHoc`. Thông tin lớp hành chính, năm nhập học và chương trình môn theo ngành còn trong bản sao lưu. Các lượt ghi danh, tài khoản và điểm được giữ nguyên. Bộ cài cập nhật cấu trúc, đối tượng SQL và phân quyền trong cùng giao dịch. Không chạy riêng script chuyển đổi hoặc nạp lại dữ liệu mẫu.
+
+Trong SSMS, làm mới **Tables** rồi tạo sơ đồ 11 bảng theo mục 6. Sơ đồ đã lưu trước đây chỉ chứa bố cục cũ. [Xem ngay sơ đồ 11 bảng](HQT/docs/10_66HTTT2_CSDL_UniDesk.pdf).
 
 ---
 
@@ -131,36 +133,36 @@ Dữ liệu và mật khẩu chỉ dùng để thực hành cục bộ. Mỗi m�
 
 ### 5.3. 11 bảng nghiệp vụ
 
-**Khóa chính (PK)** xác định duy nhất một dòng trong bảng. **Khóa ngoại (FK)** tham chiếu đến một khóa của bảng khác. Trong UniDesk, hai đầu mỗi liên kết dùng cùng tên cột. Ví dụ: `GhiDanh.SinhVienId` tham chiếu `SinhVien.SinhVienId`. SQL Server dùng ràng buộc `FOREIGN KEY` để bảo đảm liên kết này.
+**Khóa chính (PK)** xác định duy nhất một dòng trong bảng. **Khóa ngoại (FK)** tham chiếu đến một khóa của bảng khác. Trong UniDesk, hai đầu mỗi liên kết dùng cùng tên cột. Ví dụ: `GhiDanh.MaSinhVien` tham chiếu `SinhVien.MaSinhVien`. SQL Server dùng ràng buộc `FOREIGN KEY` để bảo đảm liên kết này.
 
 | Bảng | Ý nghĩa | Khóa chính (PK) | Khóa ngoại (FK) → bảng được tham chiếu | Số dòng mẫu |
 |---|---|---|---|---:|
-| `TaiKhoan` | Tài khoản đăng nhập | `TaiKhoanId` | — | 6 |
-| `GiangVien` | Hồ sơ giảng viên | `GiangVienId` | `TaiKhoanId` → `TaiKhoan`<br>`KhoaId` → `Khoa` | 6 |
-| `Khoa` | Khoa đào tạo | `KhoaId` | — | 5 |
-| `Nganh` | Ngành đào tạo | `NganhId` | `KhoaId` → `Khoa` | 5 |
-| `SinhVien` | Hồ sơ sinh viên | `SinhVienId` | `NganhId` → `Nganh` | 114 |
-| `MonHoc` | Môn học | `MonHocId` | `KhoaId` → `Khoa` | 6 |
-| `HocKy` | Học kỳ | `HocKyId` | — | 1 |
-| `LopHocPhan` | Lớp mở cho một môn trong một học kỳ | `LopHocPhanId` | `MonHocId` → `MonHoc`<br>`HocKyId` → `HocKy`<br>`GiangVienId` → `GiangVien` | 7 |
-| `GhiDanh` | Phòng đào tạo xếp một sinh viên vào lớp | `GhiDanhId` | `SinhVienId` → `SinhVien`<br>`LopHocPhanId` → `LopHocPhan` | 159 |
-| `KetQuaHocTap` | Điểm của một lượt ghi danh | `GhiDanhId` | `GhiDanhId` → `GhiDanh` | 125 |
-| `LichSuSuaDiem` | Những lần sửa điểm | `LichSuSuaDiemId` | `GhiDanhId` → `KetQuaHocTap`<br>`TaiKhoanId` → `TaiKhoan` | 0 |
+| `TaiKhoan` | Tài khoản đăng nhập | `MaTaiKhoan` | — | 6 |
+| `GiangVien` | Hồ sơ giảng viên | `MaGiangVien` | `MaTaiKhoan` → `TaiKhoan`<br>`MaKhoa` → `Khoa` | 6 |
+| `Khoa` | Khoa đào tạo | `MaKhoa` | — | 5 |
+| `Nganh` | Ngành đào tạo | `MaNganh` | `MaKhoa` → `Khoa` | 5 |
+| `SinhVien` | Hồ sơ sinh viên | `MaSinhVien` | `MaNganh` → `Nganh` | 114 |
+| `MonHoc` | Môn học | `MaMonHoc` | `MaKhoa` → `Khoa` | 6 |
+| `HocKy` | Học kỳ | `MaHocKy` | — | 1 |
+| `LopHocPhan` | Lớp mở cho một môn trong một học kỳ | `(MaHocKy, MaLopHocPhan)` | `MaMonHoc` → `MonHoc`<br>`MaHocKy` → `HocKy`<br>`MaGiangVien` → `GiangVien` | 7 |
+| `GhiDanh` | Phòng đào tạo xếp một sinh viên vào lớp | `(MaSinhVien, MaHocKy, MaLopHocPhan)` | `MaSinhVien` → `SinhVien`<br>`(MaHocKy, MaLopHocPhan)` → `LopHocPhan` | 159 |
+| `KetQuaHocTap` | Điểm của một lượt ghi danh | `(MaSinhVien, MaHocKy, MaLopHocPhan)` | `(MaSinhVien, MaHocKy, MaLopHocPhan)` → `GhiDanh` | 125 |
+| `LichSuSuaDiem` | Những lần sửa điểm | `(MaSinhVien, MaHocKy, MaLopHocPhan, ThoiDiemSua)` | `(MaSinhVien, MaHocKy, MaLopHocPhan)` → `KetQuaHocTap`<br>`MaTaiKhoan` → `TaiKhoan` | 0 |
 
-- `SinhVienId` là số định danh nội bộ tự tăng. `MaSinhVien` là mã nghiệp vụ duy nhất, ví dụ `SV240001`.
-- `GhiDanh` nối `SinhVien` với `LopHocPhan`. Ràng buộc `UNIQUE (SinhVienId, LopHocPhanId)` ngăn ghi danh hai lần vào cùng lớp.
-- `KetQuaHocTap.GhiDanhId` vừa là PK vừa là FK. Một lượt ghi danh có thể chưa có điểm hoặc có đúng một dòng kết quả. Khi học lại, sinh viên có lượt ghi danh mới và kết quả riêng.
-- `GiangVien.TaiKhoanId` là FK có ràng buộc `UNIQUE`: mỗi giảng viên có một tài khoản và mỗi tài khoản gắn với tối đa một hồ sơ giảng viên.
+- `MaSinhVien` là khóa chính dạng chuỗi, ví dụ `SV240001`. `MaTaiKhoan` chính là tên đăng nhập, `MaHocKy` có dạng `2026-HK1`.
+- `GhiDanh` dùng khóa chính `(MaSinhVien, MaHocKy, MaLopHocPhan)` để ngăn ghi danh trùng. Khi đổi mã sinh viên hoặc mã lớp, SQL Server cập nhật các tham chiếu tới ghi danh, kết quả và lịch sử.
+- `KetQuaHocTap` dùng cùng bộ ba làm PK và FK tới `GhiDanh`. Mỗi lượt có tối đa một dòng kết quả. `ThoiDiemSua` phân biệt các lần sửa cùng kết quả.
+- `GiangVien.MaTaiKhoan` là FK có ràng buộc `UNIQUE`: mỗi giảng viên có một tài khoản và mỗi tài khoản gắn với tối đa một hồ sơ giảng viên.
 
 ### Quy tắc sử dụng nội bộ
 
 - `SinhVien` chỉ lưu hồ sơ. Chỉ ba vai trò `admin`, `daotao`, `giangvien` được đăng nhập. Phòng đào tạo thực hiện ghi danh. Tên `GhiDanh` được giữ để khớp với nghiệp vụ và thủ tục `usp_GhiDanhSinhVien`.
 - Chỉ sinh viên có `TrangThaiHocTap = 'dang_hoc'` mới được xếp hoặc chuyển lớp. Bảo lưu, thôi học, tốt nghiệp và ngừng học đều giữ lịch sử cũ. Trạng thái cũ `DangHoc = 0` được chuyển thành `ngung_hoc` vì chưa biết lý do cụ thể.
-- Mã lớp học phần duy nhất trong từng kỳ theo `(HocKyId, MaLopHocPhan)`. Lớp đang mở cho phép ghi danh, gỡ, chuyển và nhập điểm. Lớp khóa ghi danh vẫn cho nhập điểm. Lớp đã kết thúc hoặc đã hủy chỉ cho xem danh sách và điểm. Chỉ hủy được lớp trống.
+- Mã lớp học phần duy nhất trong từng kỳ theo `(MaHocKy, MaLopHocPhan)`. Lớp đang mở cho phép ghi danh, gỡ, chuyển và nhập điểm. Lớp khóa ghi danh vẫn cho nhập điểm. Lớp đã kết thúc hoặc đã hủy chỉ cho xem danh sách và điểm. Chỉ hủy được lớp trống.
 - Học kỳ có `NamBatDau`, `SoHocKy`, `NgayBatDau`, `NgayKetThuc` và `HanNhapDiem`. Hạn nhập điểm tùy chọn tính đến hết ngày theo giờ Việt Nam. Ngày kết thúc học kỳ không tự đóng nhập điểm.
 - **Danh mục đào tạo** liệt kê ngành, môn học và lịch học kỳ. Mỗi sinh viên thuộc một ngành và có thể ghi danh nhiều lớp học phần, kể cả lớp có sinh viên từ nhiều ngành.
 - Trong lớp, **Lịch sử sửa điểm** cho biết điểm trước và sau, người sửa và thời điểm. Giảng viên chỉ xem lớp được giao, phòng đào tạo xem toàn trường. Lưu lần đầu hoặc lưu lại cùng giá trị không sinh lịch sử. Cập nhật trực tiếp từ SSMS không gắn tài khoản web. Điểm cũ chưa biết thời gian sửa giữ `NgayCapNhat = NULL`.
-- Các cột mã và tên dùng tên đầy đủ như `MaGiangVien`, `TenMonHoc`, `MaLopHocPhan`. Cột điểm là `DiemQuaTrinh` và `DiemThi`. Hồ sơ sinh viên dùng `nganhId` để chọn ngành.
+- Các cột mã và tên dùng tên đầy đủ như `MaGiangVien`, `TenMonHoc`, `MaLopHocPhan`. Cột điểm là `DiemQuaTrinh` và `DiemThi`. Hồ sơ sinh viên dùng `maNganh` để chọn ngành.
 
 ### 5.4. Không thấy `QLSV_BTL` trong SSMS?
 
@@ -195,7 +197,7 @@ Sau khi lưu, sơ đồ nằm tại `QLSV_BTL → Database Diagrams → dbo.ERD_
 
 ### Sơ đồ mẫu
 
-![Tổng quan 11 bảng và các cột khóa của UniDesk](HQT/docs/erd-unidesk.svg)
+[Tổng quan 11 bảng và các cột khóa của UniDesk](HQT/docs/10_66HTTT2_CSDL_UniDesk.pdf)
 
 Xem [sơ đồ quan hệ và tên cột khóa](HQT/docs/superpowers/specs/2026-12-20-quan-ly-sinh-vien-design.md#4-mô-hình-dữ-liệu). Để đối chiếu với CSDL trên máy, chạy [demo.sql](HQT/database/01_BaoCao/PhanChung/demo.sql) trong SSMS. Bảng kết quả thứ hai liệt kê 13 liên kết theo chiều **bảng tham chiếu · khóa ngoại → bảng được tham chiếu · khóa chính**.
 
@@ -245,7 +247,7 @@ Mở SSMS, kết nối đúng server và CSDL tại [api/health](http://localhos
 
 | Người | Tệp SQL | Thao tác trên web |
 |---|---|---|
-| TV1 · Transaction | [usp_ChuyenLop](HQT/database/01_BaoCao/TV1_Transaction.sql) | `daotao` mở **Lớp học phần → CSDL-01**. Chuyển `SV240001` sang `CSDL-02` có một chỗ. Thử chuyển tiếp `SV240006`: lớp đầy, giao dịch hoàn tác và giữ nguyên mã ghi danh cũ. |
+| TV1 · Transaction | [usp_ChuyenLop](HQT/database/01_BaoCao/TV1_Transaction.sql) | `daotao` mở **Lớp học phần → CSDL-01**. Chuyển `SV240001` sang `CSDL-02` có một chỗ. Thử chuyển tiếp `SV240006`: lớp đầy, giao dịch hoàn tác và giữ nguyên lượt ghi danh cũ. |
 | TV2 · View | [vw_DanhSachLopHocPhan](HQT/database/01_BaoCao/TV2_View.sql) | Xem danh sách lớp. Đối chiếu hai sinh viên trên và cả người chưa có điểm. |
 | TV3 · Trigger | [trg_GiuSucChuaLop](HQT/database/01_BaoCao/TV3_Trigger.sql) | Chọn **Sửa lớp** ở `CSDL-01`, thử giảm sức chứa xuống 30 khi sĩ số lớn hơn 30. SQL Server từ chối. |
 | TV4 · Stored Procedure | [usp_GhiDanhSinhVien](HQT/database/01_BaoCao/TV4_Procedure.sql) | `daotao` thêm hồ sơ `SVTEST`, chọn ngành `CNTT`. Ghi danh vào `CSDL-01`. Sinh viên này không còn trong danh sách được ghi danh cùng môn và kỳ. |

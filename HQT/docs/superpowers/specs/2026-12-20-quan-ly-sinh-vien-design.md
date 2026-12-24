@@ -48,28 +48,28 @@ Giảng viên quản trị tạo tài khoản và hồ sơ giảng viên cùng g
 
 ## 4. Mô hình dữ liệu
 
-[Sơ đồ 11 bảng và 13 liên kết](../../erd-unidesk.svg)
+[Sơ đồ 11 bảng và 13 liên kết](../../10_66HTTT2_CSDL_UniDesk.pdf)
 
 Mỗi sinh viên thuộc một **ngành**. Một **lớp học phần** (ví dụ CSDL-01) mở cho một môn trong một học kỳ và có thể nhận sinh viên từ nhiều ngành. Điểm gắn với từng lượt ghi danh để lưu được kết quả học lại.
 
 ```mermaid
 erDiagram
-    Khoa ||--o{ Nganh : KhoaId
-    Khoa |o--o{ GiangVien : KhoaId
-    Khoa |o--o{ MonHoc : KhoaId
-    Nganh ||--o{ SinhVien : NganhId
-    TaiKhoan ||--o| GiangVien : TaiKhoanId
-    GiangVien ||--o{ LopHocPhan : GiangVienId
-    MonHoc ||--o{ LopHocPhan : MonHocId
-    HocKy ||--o{ LopHocPhan : HocKyId
-    SinhVien ||--o{ GhiDanh : SinhVienId
-    LopHocPhan ||--o{ GhiDanh : LopHocPhanId
-    GhiDanh ||--o| KetQuaHocTap : GhiDanhId
-    KetQuaHocTap ||--o{ LichSuSuaDiem : GhiDanhId
-    TaiKhoan |o--o{ LichSuSuaDiem : TaiKhoanId
+    Khoa ||--o{ Nganh : MaKhoa
+    Khoa |o--o{ GiangVien : MaKhoa
+    Khoa |o--o{ MonHoc : MaKhoa
+    Nganh ||--o{ SinhVien : MaNganh
+    TaiKhoan ||--o| GiangVien : MaTaiKhoan
+    GiangVien ||--o{ LopHocPhan : MaGiangVien
+    MonHoc ||--o{ LopHocPhan : MaMonHoc
+    HocKy ||--o{ LopHocPhan : MaHocKy
+    SinhVien ||--o{ GhiDanh : MaSinhVien
+    LopHocPhan ||--o{ GhiDanh : "MaHocKy, MaLopHocPhan"
+    GhiDanh ||--o| KetQuaHocTap : "MaSinhVien, MaHocKy, MaLopHocPhan"
+    KetQuaHocTap ||--o{ LichSuSuaDiem : "MaSinhVien, MaHocKy, MaLopHocPhan"
+    TaiKhoan |o--o{ LichSuSuaDiem : MaTaiKhoan
 ```
 
-Mỗi đường nối ghi tên cột khóa chính ở bảng bên trái và khóa ngoại cùng tên ở bảng bên phải. Ví dụ: `SinhVien.SinhVienId` được tham chiếu bởi `GhiDanh.SinhVienId`. Xem các ràng buộc trong [schema.sql](../../../database/02_CaiDat/schema.sql). `TaiKhoan` lưu tên đăng nhập, mật khẩu đã băm bằng scrypt, vai trò và tình trạng khóa.
+Mỗi đường nối ghi tên cột khóa chính ở bảng bên trái và khóa ngoại cùng tên ở bảng bên phải. Ví dụ: `SinhVien.MaSinhVien` được tham chiếu bởi `GhiDanh.MaSinhVien`. Xem các ràng buộc trong [schema.sql](../../../database/02_CaiDat/schema.sql). `TaiKhoan` lưu tên đăng nhập, mật khẩu đã băm bằng scrypt, vai trò và tình trạng khóa.
 
 | Thực thể | Dữ liệu và ràng buộc chính |
 |---|---|
@@ -78,9 +78,9 @@ Mỗi đường nối ghi tên cột khóa chính ở bảng bên trái và khó
 | GiangVien | Mã GV duy nhất, họ tên, email, mã tài khoản duy nhất, khoa công tác |
 | MonHoc, HocKy | Mã môn duy nhất, tên, số tín chỉ dương và khoa phụ trách. Học kỳ duy nhất theo cặp năm bắt đầu và số học kỳ, có ngày bắt đầu, kết thúc và hạn nhập điểm tùy chọn |
 | LopHocPhan | Mã lớp duy nhất trong từng học kỳ, môn, một giảng viên, trạng thái và sĩ số tối đa không dưới số đã ghi danh |
-| GhiDanh | Mã ghi danh, sinh viên, lớp học phần, thời điểm; duy nhất cặp sinh viên và lớp học phần |
-| KetQuaHocTap | `GhiDanhId` vừa là khóa chính vừa là khóa ngoại; điểm quá trình và điểm thi kiểu `decimal(4,2)`, mỗi điểm từ 0 đến 10, phải có ít nhất một điểm |
-| LichSuSuaDiem | Lượt ghi danh có kết quả, tài khoản sửa trên web, điểm cũ và mới, thời điểm sửa |
+| GhiDanh | Khóa chính `(MaSinhVien, MaHocKy, MaLopHocPhan)` ngăn ghi danh trùng; lưu thời điểm ghi danh |
+| KetQuaHocTap | `(MaSinhVien, MaHocKy, MaLopHocPhan)` vừa là khóa chính vừa là khóa ngoại; điểm quá trình và điểm thi kiểu `decimal(4,2)`, mỗi điểm từ 0 đến 10, phải có ít nhất một điểm |
+| LichSuSuaDiem | Khóa chính gồm ba mã của kết quả và `ThoiDiemSua`; lưu tài khoản sửa trên web, điểm cũ và mới |
 
 **Quy tắc nghiệp vụ dùng để demo**
 
@@ -99,7 +99,7 @@ Chạy trên Windows x64 với Node.js 22 trở lên, Express 5, SQL Server Expr
 - **MVC:** `public/` hiển thị dữ liệu và gửi yêu cầu HTTP. `controllers/` kiểm tra đầu vào, phiên và quyền. `models/` dùng truy vấn tham số hóa, View, Function và thủ tục SQL. `server.js` khởi tạo Express, `db.js` giữ cấu hình, băm mật khẩu và chuẩn hóa điểm.
 - **Phiên:** cookie `HttpOnly`, `SameSite=Lax`; phiên trong bộ nhớ máy chủ tối đa 4 giờ. Từ chối yêu cầu ghi khác nguồn khi có `Origin`. Chính sách CSP giới hạn tài nguyên cùng nguồn. Sai mật khẩu 5 lần khóa 15 phút; khóa thủ công hoặc tạm thời đều thu hồi phiên.
 - **Phân quyền SQL Server:** `permissions.sql` tạo `rl_QuanTri`, `rl_DaoTao`, `rl_GiangVien` và các người dùng `WITHOUT LOGIN`. `ud_xacthuc` chỉ phục vụ xác thực. `models/query.js` chọn một người dùng cố định theo vai trò, chạy `EXECUTE AS USER`, rồi `REVERT`. Tài khoản web không phải tài khoản đăng nhập SQL Server.
-- **Phạm vi lớp:** Model đặt `SESSION_CONTEXT('GiangVienId')` từ phiên đã xác thực trên từng truy vấn. View lọc danh sách cho `ud_giangvien`; lệnh lưu điểm kiểm tra lại phân công, lớp và mã ghi danh trong cùng giao dịch. Quyền `INSERT`/`UPDATE` trên `KetQuaHocTap` áp dụng ở mức bảng/cột. Không cấp người dùng SQL của ứng dụng cho giảng viên truy cập trực tiếp.
+- **Phạm vi lớp:** Model đặt `SESSION_CONTEXT('MaGiangVien')` từ phiên đã xác thực trên từng truy vấn. View lọc danh sách cho `ud_giangvien`; lệnh lưu điểm kiểm tra lại phân công, lớp và khóa ghi danh trong cùng giao dịch. Quyền `INSERT`/`UPDATE` trên `KetQuaHocTap` áp dụng ở mức bảng/cột. Không cấp người dùng SQL của ứng dụng cho giảng viên truy cập trực tiếp.
 - **Đồng thời:** `usp_GhiDanhSinhVien` giữ khóa `UPDLOCK, HOLDLOCK` trên sinh viên và lớp trong giao dịch. Khóa sinh viên ngăn nhận cùng người vào hai lớp cùng môn/kỳ. Khóa lớp bảo vệ chỗ cuối. Tài khoản đào tạo có quyền thực thi thủ tục, không được chèn trực tiếp vào `GhiDanh`.
 - **Cài đặt:** `node setup.js` tạo `QLSV_BTL` nếu cần, nạp mẫu khi khởi tạo và cập nhật đối tượng SQL. `npm.cmd test` dùng CSDL tạm riêng. Danh sách API và cách kiểm tra nằm trong [ghi chú kỹ thuật](../plans/2026-12-20-quan-ly-sinh-vien.md).
 
@@ -110,16 +110,16 @@ Dùng một bản mẫu mới: 114 sinh viên, 7 lớp học phần, 159 ghi dan
 | Bước | Thao tác | Kết quả mong đợi |
 |---|---|---|
 | 1 | `GV01` xem Tổng quan và mở `CSDL-01` | 56 sinh viên, 56 lượt ghi danh, 2 lớp, 44 đủ điểm. Có 37 đạt, 7 chưa đạt và 12 chưa đủ điểm. `SV240005` trong `CSDL-01` được 7,4. |
-| 2 | `daotao` chuyển `SV240001` từ `CSDL-01` sang `CSDL-02`, rồi thử chuyển `SV240006` theo | Lần đầu thành công; lần sau báo hết chỗ. Sĩ số lần lượt 33 và 1. `SV240006` vẫn ở lớp cũ, mã ghi danh 6. |
+| 2 | `daotao` chuyển `SV240001` từ `CSDL-01` sang `CSDL-02`, rồi thử chuyển `SV240006` theo | Lần đầu thành công; lần sau báo hết chỗ. Sĩ số lần lượt 33 và 1. `SV240006` vẫn ở lớp cũ. |
 | 3 | `daotao` sửa sức chứa `CSDL-01` thành 30 | Trigger từ chối, sức chứa vẫn là 40. |
 | 4 | Thêm sinh viên `SVTEST`, thử tạo trùng, sau đó ghi danh vào `CSDL-01` | Chỉ tạo một hồ sơ, sĩ số lớp trở lại 34. Không thể ghi danh trùng môn trong kỳ. |
 | 5 | `GV01` nhập cho `SVTEST` điểm quá trình 8, để trống điểm thi rồi lưu. Tiếp tục nhập thi 7, thử xóa điểm về trống | Lần đầu chưa đủ điểm và chưa tính trung bình; lần sau đạt 7,4. Không được xóa điểm đã lưu. |
-| 6 | `GV02` thử mở `#/class/1`. `daotao` lọc báo cáo của `SVTEST`, rồi chuyển sinh viên sang ngừng học | `GV02` bị từ chối. Báo cáo vẫn giữ ghi danh, tổng kết 7,4; sinh viên ngừng học không thể ghi danh môn mới. |
+| 6 | `GV02` thử mở `#/class/2026-HK1~CSDL-01`. `daotao` lọc báo cáo của `SVTEST`, rồi chuyển sinh viên sang ngừng học | `GV02` bị từ chối. Báo cáo vẫn giữ ghi danh, tổng kết 7,4; sinh viên ngừng học không thể ghi danh môn mới. |
 | 7 | `admin` khóa `GV02` khi giảng viên đang đăng nhập ở cửa sổ riêng, sau đó mở khóa | Yêu cầu tiếp theo từ phiên cũ bị từ chối. Sau khi mở khóa, `GV02` phải đăng nhập lại. |
 
 Kiểm tra phần bổ sung bằng cách mở **Lịch sử sửa điểm**. Lần bổ sung điểm thi 7 phải hiện tên người sửa và thay đổi từ trống sang 7. Lưu lại cùng điểm không tạo bản ghi mới. Mở **Danh mục đào tạo** bằng tài khoản `daotao` để xem các ngành, các môn cùng khoa phụ trách và các mốc thời gian của học kỳ.
 
-Chạy `npm.cmd test` để kiểm tra thêm các trường hợp đồng thời, sửa nhiều dòng, thay mã ghi danh và quyền SQL trong CSDL tạm. Lệnh này không thay đổi dữ liệu diễn tập.
+Chạy `npm.cmd test` để kiểm tra thêm các trường hợp đồng thời, sửa nhiều dòng, đổi mã sinh viên và lớp và quyền SQL trong CSDL tạm. Lệnh này không thay đổi dữ liệu diễn tập.
 
 ## 7. Phân công 5 phần SQL
 

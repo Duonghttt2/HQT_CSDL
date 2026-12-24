@@ -3,7 +3,7 @@
 async function renderAccounts() {
   const { rows, currentUserId, faculties } = await api('/api/accounts');
   const faculty = selectBox(faculties, null, { placeholder: 'Chọn khoa' });
-  faculty.name = 'khoaId';
+  faculty.name = 'maKhoa';
   faculty.required = true;
   const submit = h('button', { class: 'btn primary', type: 'submit' }, 'Tạo tài khoản');
   const form = h('form', { onSubmit: async event => {
@@ -36,17 +36,17 @@ async function renderAccounts() {
   const accounts = rows.map(row => {
     const locked = row.locked || row.tempLocked;
     const action = locked ? 'Mở khóa' : 'Khóa';
-    const department = selectBox(faculties, row.khoaId, { placeholder: 'Chưa có khoa' });
+    const department = selectBox(faculties, row.maKhoa, { placeholder: 'Chưa có khoa' });
     department.setAttribute('aria-label', 'Khoa công tác của ' + row.hoTen);
     department.options[0].disabled = true;
     const save = actionButton('Lưu khoa', async () => {
-      await api(`/api/accounts/${row.id}/faculty`, { method: 'PUT', body: { khoaId: department.value } });
-      row.khoaId = Number(department.value);
+      await api(`/api/accounts/${row.id}/faculty`, { method: 'PUT', body: { maKhoa: department.value } });
+      row.maKhoa = department.value;
       save.hidden = true;
       notify('Đã cập nhật khoa của ' + row.hoTen + '.');
     }, { className: 'btn small' });
     save.hidden = true;
-    department.addEventListener('change', () => { save.hidden = Number(department.value) === row.khoaId; });
+    department.addEventListener('change', () => { save.hidden = department.value === row.maKhoa; });
     return h('tr', null,
       h('td', null, h('code', null, row.username)),
       h('td', null, row.maGiangVien + ' · ' + row.hoTen),
