@@ -49,6 +49,24 @@ function emptyRow(colspan, text) {
   return h('tr', null, h('td', { colspan, class: 'empty' }, text));
 }
 
+function table(headers, rows, empty = 'Không có dữ liệu phù hợp.') {
+  return h('div', { class: 'table-wrap' }, h('table', null,
+    h('thead', null, h('tr', null, headers.map(label => h('th', { scope: 'col' }, label)))),
+    h('tbody', null, rows.length ? rows.map(cells => h('tr', null,
+      cells.map(value => h('td', null, value ?? '—')))) : emptyRow(headers.length, empty))));
+}
+
+function filteredView(controls, draw) {
+  const results = h('div');
+  const update = () => results.replaceChildren(draw());
+  const form = h('form', { class: 'card filters', onInput: update,
+    onSubmit: e => { e.preventDefault(); update(); } },
+    controls.map(([label, control]) => field(label, control)),
+    actionButton('Xóa lọc', () => { form.reset(); update(); }));
+  update();
+  return h('div', null, form, results);
+}
+
 function linkButton(label, hash, className = 'btn') {
   return h('a', { class: className, href: hash }, label);
 }
@@ -76,7 +94,7 @@ async function api(path, options = {}) {
     location.hash = '#/login';
     throw new Error('Phiên đăng nhập đã hết hoặc tài khoản vừa bị khóa. Vui lòng đăng nhập lại.');
   }
-  if (!res.ok) throw new Error(data?.error || 'Yêu cầu không thành công.');
+  if (!res.ok || data?.error) throw new Error(data?.error || 'Yêu cầu không thành công.');
   return data;
 }
 
@@ -92,26 +110,6 @@ function notify(message, kind = 'ok') {
     box.remove();
     if (!host.children.length) host.remove();
   }, kind === 'error' ? 5000 : 3000);
-}
-
-function fmtScore(value) {
-  if (value === null || value === undefined) return '—';
-  return Number(value).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-}
-
-function scoreInputValue(value) {
-  return value == null ? '' : String(value).replace('.', ',');
-}
-
-const KET_QUA = {
-  dat: ['Đạt', 'ok'],
-  chuaDat: ['Chưa đạt', 'danger'],
-  chuaDu: ['Chưa đủ điểm', 'muted'],
-};
-
-function ketQuaBadge(ketQua) {
-  const [label, tone] = KET_QUA[ketQua] || ['—', 'muted'];
-  return h('span', { class: 'badge ' + tone }, label);
 }
 
 // Trả về phần tử <select>. options: [{ id, text }]; value: id đang chọn (hoặc null).
@@ -161,7 +159,9 @@ function navItems() {
     ['students', 'Hồ sơ sinh viên', 'person-vcard'],
     ['catalog', 'Danh mục đào tạo', 'book'],
     ['classes', 'Lớp học phần', 'journal-bookmark'],
-    ['reports', 'Kết quả học tập', 'bar-chart-line'],
+    ['schedule', 'Lịch giảng dạy', 'journal-check'],
+    ['reports', 'Báo cáo ghi danh', 'bar-chart-line'],
+    ['history', 'Lịch sử ghi danh', 'journal-check'],
     ['accounts', 'Tài khoản', 'person-gear'],
   ].filter(([key]) => ROUTES[key].roles.includes(state.user.role));
 }
@@ -201,7 +201,7 @@ function mount(navKey, content) {
     onClick: () => { drawer.append(menu); drawer.showModal(); },
   }, icon('list'));
   const header = h('header', null, toggle,
-    h('div', { class: 'crumb' }, icon('bank'), 'Quản lý sinh viên', h('span', null, '/'), h('b', null, title)),
+    h('div', { class: 'crumb' }, icon('bank'), 'Tổ chức lớp học phần', h('span', null, '/'), h('b', null, title)),
     h('div', { class: 'account' },
       h('span', { class: 'avatar', 'aria-hidden': 'true' }, u.hoTen.trim().split(/\s+/).pop()[0].toUpperCase()),
       h('div', null, h('strong', null, u.hoTen), h('small', null, u.roleName))));

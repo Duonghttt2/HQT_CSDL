@@ -2,7 +2,7 @@
   "name": "unidesk-qlsv",
   "version": "1.0.0",
   "private": true,
-  "description": "Website quản lý sinh viên đại học - HTML/CSS/JS + Node.js + SQL Server",
+  "description": "UniDesk - Tổ chức lớp học phần và ghi danh trên SQL Server",
   "main": "server.js",
   "scripts": {
     "setup": "node setup.js",

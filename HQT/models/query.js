@@ -13,12 +13,14 @@ function queryFor(pool, user = { role: 'xacthuc' }) {
   const gvCode = user.role === 'giangvien' ? user.maGiangVien : null;
   return async (statement, params = {}) => {
     const request = pool.request().input('gvCode', sql.NVarChar(20), gvCode);
+    request.input('actorId', sql.NVarChar(50), user.id ?? null);
     for (const [name, value] of Object.entries(params)) request.input(name, value);
     // Đặt lại phạm vi trên từng lần mượn kết nối, kể cả sau khi đổi tài khoản.
     const result = await request.query(`
       SET NOCOUNT ON;
       SET XACT_ABORT ON;
       EXEC sys.sp_set_session_context N'MaGiangVien', @gvCode;
+      EXEC sys.sp_set_session_context N'MaTaiKhoan', @actorId;
       EXECUTE AS USER = '${principal}';
       BEGIN TRY
         ${statement}

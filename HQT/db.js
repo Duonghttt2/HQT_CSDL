@@ -8,10 +8,13 @@ const envFile = path.join(__dirname, '.env');
 if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 const has17 = fs.existsSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'msodbcsql17.dll'));
 
+// Tên cũ UniDesk14 chỉ là mặc định tạm của bản trước; dùng CSDL chung QLSV_BTL.
+const requestedDb = process.env.DB_NAME || 'QLSV_BTL';
+
 const config = {
   port: Number(process.env.PORT || 5186),
   dbServer: process.env.DB_SERVER || '.\\SQLEXPRESS',
-  dbName: process.env.DB_NAME || 'QLSV_BTL',
+  dbName: /^UniDesk14$/i.test(requestedDb) ? 'QLSV_BTL' : requestedDb,
   dbDriver: process.env.DB_DRIVER || `ODBC Driver ${has17 ? 17 : 18} for SQL Server`,
   dbUser: process.env.DB_USER || '',
   dbPassword: process.env.DB_PASSWORD || '',
@@ -44,22 +47,9 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(actual, expected);
 }
 
-// Trả về { ok, value } với value = null khi để trống. Chỉ nhận 0..10, tối đa 2 chữ số thập phân.
-function parseScore(text) {
-  if (text === null || text === undefined) return { ok: true, value: null };
-  if (!['string', 'number'].includes(typeof text)) return { ok: false };
-  const raw = String(text).trim().replace(',', '.');
-  if (raw === '') return { ok: true, value: null };
-  if (!/^\d{1,2}(\.\d{1,2})?$/.test(raw)) return { ok: false };
-  const value = Number(raw);
-  if (!(value >= 0 && value <= 10)) return { ok: false };
-  return { ok: true, value: Math.round(value * 100) / 100 };
-}
-
 module.exports = {
   config,
   connectionString,
   hashPassword,
   verifyPassword,
-  parseScore,
 };

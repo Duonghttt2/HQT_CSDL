@@ -1,7 +1,7 @@
 'use strict';
 
 const ROUTES = {
-  dashboard: { roles: ['daotao', 'giangvien'], nav: 'dashboard', render: () => renderDashboard() },
+  dashboard: { roles: ['daotao', 'giangvien'], nav: 'dashboard', render: renderDashboard },
   students: { roles: ['daotao'], nav: 'students', render: renderStudents },
   'student-form': { roles: ['daotao'], nav: 'students', render: renderStudentForm },
   'my-students': { roles: ['giangvien'], nav: 'my-students', render: renderMyStudents },
@@ -9,7 +9,9 @@ const ROUTES = {
   classes: { roles: ['daotao', 'giangvien'], nav: 'classes', render: renderClasses },
   'class-form': { roles: ['daotao'], nav: 'classes', render: renderClassForm },
   class: { roles: ['daotao', 'giangvien'], nav: 'classes', render: renderClass },
-  reports: { roles: ['daotao', 'giangvien'], nav: 'reports', render: renderReports },
+  schedule: { roles: ['giangvien'], nav: 'schedule', render: renderSchedule },
+  history: { roles: ['daotao'], nav: 'history', render: renderHistory },
+  reports: { roles: ['daotao'], nav: 'reports', render: renderReports },
   accounts: { roles: ['admin'], nav: 'accounts', render: () => renderAccounts() },
 };
 
@@ -28,7 +30,7 @@ function currentRoute() {
   if (first === 'class-new') return { name: 'class-form', id: null, query, valid: true };
   if (first === 'class') {
     const id = parts[1] || '';
-    const valid = /^\d{4}-HK[123]~[A-Za-z0-9._-]{1,20}$/i.test(id);
+    const valid = /^[A-Za-z0-9._-]+~[A-Za-z0-9._-]{1,20}$/i.test(id);
     if (parts[2] === 'edit') return { name: 'class-form', id, query, valid };
     return { name: 'class', id, query, valid };
   }
@@ -62,7 +64,9 @@ async function render() {
 
   root.setAttribute('aria-busy', 'true');
   try {
-    const content = await def.render(route);
+    const data = ['accounts', 'students'].includes(def.nav) ? null : await api('/api/workspace');
+    if (seq !== renderSeq || !state.user) return;
+    const content = await def.render(route, data);
     if (seq !== renderSeq || !state.user) return;
     mount(def.nav, content);
   } catch (err) {

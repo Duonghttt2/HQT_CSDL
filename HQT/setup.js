@@ -1,11 +1,15 @@
 'use strict';
-
 const fs = require('node:fs');
-const net = require('node:net');
-const { once } = require('node:events');
 const path = require('node:path');
 const sql = require('mssql/msnodesqlv8');
 const { config, connectionString } = require('./db');
+
+const NEW_TABLES = ['TaiKhoan', 'Khoa', 'Nganh', 'GiangVien', 'SinhVien', 'MonHoc',
+  'HocKy', 'GiangVienMonHoc', 'LopHocPhan', 'PhongHoc', 'LichHoc', 'GhiDanh',
+  'DanhSachCho', 'LichSuGhiDanh'];
+const CORE_TABLES = ['TaiKhoan', 'Khoa', 'Nganh', 'GiangVien', 'SinhVien', 'MonHoc',
+  'HocKy', 'LopHocPhan', 'GhiDanh'];
+const LEGACY_TABLES = ['KetQuaHocTap', 'LichSuSuaDiem'];
 
 function batches(text) {
   return text.split(/^\s*GO\s*$/gim).map(part => part.trim()).filter(Boolean);
@@ -20,65 +24,31 @@ async function runScript(connection, file, { alter = false } = {}) {
   }
 }
 
-async function prepareMigration(pool, dbName, simplify) {
-  const tables = ['TaiKhoan', 'Khoa', 'Nganh', 'GiangVien',
-    'SinhVien', 'MonHoc', 'HocKy', 'LopHocPhan', 'GhiDanh'];
-  if (simplify) tables.push('LopHanhChinh');
-  const { recordset } = await pool.request().query(`
-    SELECT OBJECT_NAME(object_id) AS tableName, name AS columnName
-    FROM sys.identity_columns WHERE OBJECT_SCHEMA_NAME(object_id) = N'dbo'`);
-  const keys = new Map(recordset.map(row => [row.tableName, row.columnName]));
-  const legacy = [];
-  for (const table of tables) {
-    const column = keys.get(table);
-    if (column === 'Id') legacy.push(table);
-    else if (column !== `${table}Id`) {
-      throw new Error(`Cột định danh của bảng dbo.${table} không khớp lược đồ UniDesk.`);
-    }
-  }
-  if (dbName === config.dbName) {
-    // Bản cũ có thể vẫn chạy ngay cả khi /api/health không phản hồi.
-    const probe = net.createServer().listen(config.port, '127.0.0.1');
-    try {
-      await once(probe, 'listening');
-    } catch (err) {
-      if (err.code !== 'EADDRINUSE') throw err;
-      throw new Error(`Hãy đóng UniDesk cũ hoặc ứng dụng đang dùng cổng ${config.port} rồi chạy lại Chay-Web.cmd.`);
-    } finally {
-      probe.close();
-    }
-  }
-  const backup = `${dbName}_before_codes_${Date.now()}.bak`;
-  await pool.request().input('backup', backup).query(`
+async function backup(pool, dbName) {
+  const file = `${dbName}_before_14_${Date.now()}.bak`;
+  // Đường dẫn tương đối dùng thư mục sao lưu mặc định của SQL Server.
+  await pool.request().input('backup', file).query(`
     BACKUP DATABASE [${dbName}] TO DISK = @backup WITH COPY_ONLY, CHECKSUM;
     RESTORE VERIFYONLY FROM DISK = @backup WITH CHECKSUM;`);
-  console.log(`Đã sao lưu và kiểm tra ${backup} trong thư mục Backup của SQL Server.`);
-  return legacy;
+  return file;
 }
 
-async function updateKeysAndObjects(pool, dbName, { upgrade, simplify, migrate, fresh }) {
-  const legacy = migrate ? await prepareMigration(pool, dbName, simplify) : [];
+async function install(pool, { fresh, legacy }) {
   const tx = pool.transaction();
   await tx.begin();
   try {
-    for (const table of legacy) {
-      await tx.request().input('oldName', `dbo.${table}.Id`).input('newName', `${table}Id`)
-        .query("EXEC sys.sp_rename @oldName, @newName, N'COLUMN'");
+    if (fresh) await runScript(tx, '02_CaiDat/schema.sql');
+    if (legacy) {
+      // Tạo các bảng mới trước, rồi nâng cấp các bảng cũ trong cùng giao dịch.
+      await runScript(tx, '02_CaiDat/schema.sql');
+      await runScript(tx, '02_CaiDat/upgrade.sql');
     }
-    if (upgrade) await runScript(tx, '02_CaiDat/upgrade.sql');
-    if (simplify) await runScript(tx, '02_CaiDat/simplify.sql');
-    if (migrate) await runScript(tx, '02_CaiDat/migrate-codes.sql');
-    if (migrate || fresh) await runScript(tx, '02_CaiDat/schema.sql');
-    if (upgrade) await runScript(tx, '02_CaiDat/catalog-sample.sql');
     for (const file of ['TV5_Function.sql', 'TV2_View.sql', 'TV3_Trigger.sql',
       'TV4_Procedure.sql', 'TV1_Transaction.sql']) {
       await runScript(tx, `01_BaoCao/${file}`, { alter: true });
     }
     await runScript(tx, '01_BaoCao/PhanChung/permissions.sql');
-    if (fresh) {
-      await runScript(tx, '02_CaiDat/seed.sql');
-      await runScript(tx, '02_CaiDat/catalog-sample.sql');
-    }
+    if (fresh) await runScript(tx, '02_CaiDat/seed.sql');
     await tx.commit();
   } catch (err) {
     try {
@@ -114,40 +84,44 @@ async function prepare(database, { quiet = false } = {}) {
   }
 
   const pool = new sql.ConnectionPool({ connectionString: connectionString(dbName) });
-  let seeded = false;
+  let fresh = false, legacy = false, seeded = false, upgraded = false, backupFile = null;
   try {
     await pool.connect();
-    const tables = await pool.request().query(`
-      SELECT COUNT(*) AS total, COL_LENGTH('dbo.TaiKhoan','MatKhauHash') AS accountColumn,
-        COL_LENGTH('dbo.SinhVien','MaSinhVien') AS studentColumn,
-        COL_LENGTH('dbo.SinhVien','LopHanhChinhId') AS oldClass,
-        COL_LENGTH('dbo.SinhVien','NganhId') AS major,
-        COL_LENGTH('dbo.KetQua','GhiDanhId') AS oldGrade,
-        COL_LENGTH('dbo.KetQuaHocTap','GhiDanhId') AS gradeColumn,
-        COL_LENGTH('dbo.TaiKhoan','MaTaiKhoan') AS accountCode,
-        COL_LENGTH('dbo.KetQuaHocTap','MaHocKy') AS termCode
-      FROM sys.tables WHERE is_ms_shipped = 0 AND name <> 'sysdiagrams'`);
-    const { total, accountColumn, studentColumn, gradeColumn, oldGrade, oldClass, major, accountCode, termCode } = tables.recordset[0];
-    const fresh = total === 0;
-    const migrate = !fresh && !accountCode && !termCode;
-    const recognized = migrate
-      ? Boolean(oldGrade) !== Boolean(gradeColumn) && Boolean(oldClass) !== Boolean(major)
-      : accountCode && termCode && !oldGrade && !oldClass && !gradeColumn && !major;
-    if (!fresh && (!accountColumn || !studentColumn || !recognized)) {
-      throw new Error(`CSDL ${dbName} không khớp lược đồ UniDesk. Hãy chọn DB_NAME khác trong .env.`);
+    const found = await pool.request().query(`
+      SELECT name FROM sys.tables WHERE is_ms_shipped = 0 AND name <> 'sysdiagrams';
+      SELECT COL_LENGTH(N'dbo.TaiKhoan', N'MaTaiKhoan') AS accountCode,
+             COL_LENGTH(N'dbo.HocKy', N'MaHocKy') AS termCode,
+             COL_LENGTH(N'dbo.GiangVien', N'DinhMucTietDay') AS teacherColumn,
+             COL_LENGTH(N'dbo.SinhVien', N'GioiTinh') AS studentColumn,
+             COL_LENGTH(N'dbo.MonHoc', N'SoTietLyThuyet') AS subjectColumn,
+             COL_LENGTH(N'dbo.HocKy', N'BatDauGhiDanh') AS termWindow,
+             COL_LENGTH(N'dbo.LopHocPhan', N'SiSoToiThieu') AS sectionColumn,
+             COL_LENGTH(N'dbo.GiangVienMonHoc', N'MaGiangVien') AS expertiseColumn;`);
+    const tables = new Set(found.recordsets[0].map(row => row.name));
+    const cols = found.recordsets[1][0];
+    fresh = tables.size === 0;
+    const current = Boolean(tables.size === NEW_TABLES.length && NEW_TABLES.every(name => tables.has(name)) &&
+      cols.accountCode && cols.termCode && cols.teacherColumn && cols.studentColumn &&
+      cols.subjectColumn && cols.termWindow && cols.sectionColumn && cols.expertiseColumn);
+    legacy = Boolean(!fresh && !current && CORE_TABLES.every(name => tables.has(name)) &&
+      [...tables].every(name => CORE_TABLES.includes(name) || LEGACY_TABLES.includes(name)) &&
+      cols.accountCode && cols.termCode);
+    if (!fresh && !current && !legacy) {
+      throw new Error(`CSDL ${dbName} không khớp lược đồ UniDesk. Hãy sao lưu rồi chọn CSDL khác hoặc xóa CSDL cũ.`);
     }
-
-    await updateKeysAndObjects(pool, dbName, { upgrade: !!oldGrade, simplify: !!oldClass, migrate, fresh });
-    if (oldClass && !quiet) console.log('Đã chuyển sinh viên sang ngành và rút gọn còn 11 bảng.');
-    if (migrate && !quiet) console.log('Đã chuyển các bảng sang khóa theo mã.');
-    if (!quiet) console.log('Đã cập nhật 5 phần SQL và quyền truy cập.');
-
+    if (legacy) {
+      backupFile = await backup(pool, dbName);
+      if (!quiet) console.log(`Đã sao lưu và kiểm tra ${backupFile} trong thư mục Backup của SQL Server.`);
+    }
+    await install(pool, { fresh, legacy });
     seeded = fresh;
+    upgraded = legacy;
     if (fresh && !quiet) console.log('Đã tạo bảng và nạp dữ liệu mẫu.');
+    if (legacy && !quiet) console.log('Đã nâng cấp CSDL cũ lên 14 bảng, giữ nguyên dữ liệu hiện có.');
   } finally {
     await pool.close();
   }
-  return { database: dbName, created, seeded };
+  return { database: dbName, created, seeded, upgraded, backupFile };
 }
 
 module.exports = { prepare };

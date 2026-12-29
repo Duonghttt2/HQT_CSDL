@@ -9,7 +9,6 @@ const { HttpError } = require('./controllers/common');
 const accounts = require('./controllers/accounts');
 const students = require('./controllers/students');
 const classes = require('./controllers/classes');
-const reports = require('./controllers/reports');
 
 const APP_ID = crypto.createHash('sha256').update(path.resolve(__dirname).toLowerCase()).digest('hex').slice(0, 16);
 
@@ -41,8 +40,6 @@ function createApp(pool) {
   accounts(app, pool);
   students(app);
   classes(app);
-  reports(app);
-  require('./controllers/catalog')(app);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Không tìm thấy chức năng.' }));
   app.use(handleError);
   return app;
@@ -54,7 +51,7 @@ function handleError(err, req, res, next) {
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Dữ liệu gửi lên không hợp lệ.' });
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Dữ liệu gửi lên quá lớn.' });
   // Chỉ hiển thị thông báo do nhóm định nghĩa bằng THROW.
-  if (err.number >= 51001 && err.number <= 51018) {
+  if (err.number >= 51000 && err.number < 52000) {
     const status = { 51004: 404, 51007: 404, 51010: 400, 51011: 400, 51012: 403 }[err.number] || 409;
     return res.status(status).json({ error: err.message.replace(/^.*\[SQL Server\]/, '') });
   }

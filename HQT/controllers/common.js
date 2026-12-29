@@ -54,12 +54,4 @@ function allow(...roles) {
 const staff = allow('daotao');
 const teacher = allow('giangvien');
 const academic = allow('daotao', 'giangvien');
-const termLabel = row => `Học kỳ ${row.SoHocKy} · ${row.NamBatDau}–${row.NamBatDau + 1}`;
-const gradeLabel = score => score === null ? 'chuaDu' : score < 5 ? 'chuaDat' : 'dat';
-
-function formatClass(row) {
-  const { NamBatDau, SoHocKy, ...cls } = row;
-  return { ...cls, hocKy: termLabel(row) };
-}
-
-module.exports = { HttpError, bad, text, positiveInt, sectionKey, parseCode, optionalCode, code, person, allow, staff, teacher, academic, termLabel, gradeLabel, formatClass };
+module.exports = { HttpError, bad, text, positiveInt, sectionKey, parseCode, optionalCode, code, person, allow, staff, teacher, academic };

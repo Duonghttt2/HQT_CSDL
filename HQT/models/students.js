@@ -39,7 +39,7 @@ async function save(query, student) {
 async function mine(query, section, q) {
   const [classes, rows] = await query(`
     SELECT CONCAT(l.MaHocKy, '~', l.MaLopHocPhan) AS id, CONCAT(l.MaLopHocPhan, N' · ', m.TenMonHoc, N' · HK ', h.SoHocKy, '/', h.NamBatDau) AS text
-    FROM dbo.LopHocPhan l JOIN dbo.MonHoc m ON m.MaMonHoc = l.MaMonHoc
+    FROM dbo.vw_LopHocPhan l JOIN dbo.MonHoc m ON m.MaMonHoc = l.MaMonHoc
     JOIN dbo.HocKy h ON h.MaHocKy = l.MaHocKy
     WHERE l.MaGiangVien = @gvCode ORDER BY h.NamBatDau DESC, h.SoHocKy DESC, l.MaLopHocPhan;
 

@@ -4,6 +4,8 @@ node_modules/
 !.env.example
 *.mdf
 *.ldf
+*.bak
+*.zip
 *.log
 .DS_Store
 .vs/

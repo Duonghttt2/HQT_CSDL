@@ -1,7 +1,7 @@
 @echo off
 setlocal DisableDelayedExpansion
 cd /d "%~dp0"
-echo UniDesk - Quan ly sinh vien
+echo UniDesk - To chuc lop hoc phan va ghi danh (CSDL QLSV_BTL)
 echo Tai khoan demo: admin (quan tri), daotao (dao tao), GV01-GV04 (giang vien)
 echo Mat khau demo dung chung: Uni!6146ead666a
 echo Du lieu gia lap, chi chay tren may ca nhan.

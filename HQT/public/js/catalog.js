@@ -1,28 +1,23 @@
 'use strict';
 
-async function renderCatalog() {
-  const { majors, courses, terms } = await api('/api/catalog');
-
-  function table(headers, rows, empty) {
-    return h('div', { class: 'table-wrap' }, h('table', null,
-      h('thead', null, h('tr', null, headers.map(label => h('th', null, label)))),
-      h('tbody', null, rows.length ? rows : emptyRow(headers.length, empty))));
+function renderCatalog(route, data) {
+  const departments = new Map(data.departments.map(d => [d.MaKhoa, d.TenKhoa]));
+  function group(title, headers, rows) {
+    return h('section', null, h('h2', null, title), table(headers, rows));
   }
-
-  return h('div', null,
-    pageHead('Danh mục đào tạo', 'Tra cứu ngành, môn học và lịch học kỳ toàn trường.'),
-    h('section', null, h('h2', null, 'Ngành đào tạo'),
-      table(['Ngành', 'Khoa quản lý'],
-        majors.map(m => h('tr', null, h('td', null, m.text), h('td', null, m.khoa))),
-        'Chưa có ngành đào tạo.')),
-    h('section', { class: 'term-list' }, h('h2', null, 'Môn học'),
-      table(['Mã môn', 'Tên môn học', 'Số tín chỉ', 'Khoa phụ trách'],
-        courses.map(c => h('tr', null, h('td', null, c.ma), h('td', null, c.ten),
-          h('td', null, c.tinChi), h('td', null, c.khoa || 'Chưa phân công'))),
-        'Chưa có môn học.')),
-    h('section', { class: 'term-list' }, h('h2', null, 'Lịch học kỳ toàn trường'),
-      table(['Học kỳ', 'Ngày bắt đầu', 'Ngày kết thúc', 'Hạn nhập điểm'],
-        terms.map(t => h('tr', null, h('td', null, t.hocKy), h('td', null, fmtDate(t.ngayBatDau)),
-          h('td', null, fmtDate(t.ngayKetThuc)), h('td', null, t.hanNhapDiem ? fmtDate(t.hanNhapDiem) : 'Chưa ấn định'))),
-        'Chưa có lịch học kỳ.')));
+  return h('div', null, pageHead('Danh mục đào tạo', 'Tra cứu học kỳ, môn học, giảng viên và phòng học.'),
+    group('Học kỳ', ['Học kỳ', 'Bắt đầu', 'Kết thúc', 'Mở ghi danh', 'Đóng ghi danh', 'Tín chỉ tối đa'],
+      data.terms.map(t => [t.MaHocKy, fmtDate(t.NgayBatDau), fmtDate(t.NgayKetThuc),
+        fmtDate(t.BatDauGhiDanh), fmtDate(t.KetThucGhiDanh), t.SoTinChiToiDa])),
+    group('Môn học', ['Mã môn', 'Tên môn học', 'Tín chỉ', 'Tiết lý thuyết', 'Tiết thực hành', 'Khoa'],
+      data.subjects.map(s => [s.MaMonHoc, s.TenMonHoc, s.SoTinChi, s.SoTietLyThuyet,
+        s.SoTietThucHanh, departments.get(s.MaKhoa)])),
+    group('Giảng viên', ['Mã GV', 'Họ tên', 'Khoa', 'Định mức tiết dạy', 'Môn phụ trách'],
+      data.teachers.map(t => [t.MaGiangVien, t.HoTen, departments.get(t.MaKhoa), t.DinhMucTietDay,
+        data.expertise.filter(e => e.MaGiangVien === t.MaGiangVien).map(e => e.MaMonHoc).join(', ') || '—'])),
+    group('Phòng học', ['Mã phòng', 'Tên phòng', 'Tòa nhà', 'Sức chứa'],
+      data.rooms.map(r => [r.MaPhong, r.TenPhong, r.ToaNha, r.SucChua])),
+    group('Ngành đào tạo', ['Mã ngành', 'Tên ngành', 'Khoa'],
+      data.majors.map(m => [m.MaNganh, m.TenNganh, departments.get(m.MaKhoa)])),
+    group('Khoa', ['Mã khoa', 'Tên khoa'], data.departments.map(d => [d.MaKhoa, d.TenKhoa])));
 }

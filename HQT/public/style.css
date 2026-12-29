@@ -104,26 +104,26 @@ progress { appearance:none; width:100%; min-width:0; height:12px; border:0; bord
 progress::-webkit-progress-bar { background:#ecf3f1 }
 progress::-webkit-progress-value { border-radius:5px; background:#279b7b }
 progress::-moz-progress-bar { border-radius:5px; background:#279b7b }
-.breakdown { display:flex; align-items:center; justify-content:space-evenly; gap:24px; padding:0 24px 24px; min-height:194px; --ok:#189674; --fail:#ef9671; --pending:#d9e4e5 }
-.ring { background:conic-gradient(var(--ok) var(--pass),var(--fail) var(--pass) var(--graded),var(--pending) var(--graded)); border-radius:50%; width:160px; aspect-ratio:1; padding:19px; flex:none }
+.breakdown { display:flex; align-items:center; justify-content:space-evenly; gap:24px; padding:0 24px 24px; min-height:194px; --ok:#189674; --closed:#ef9671; --pending:#d9e4e5 }
+.ring { background:conic-gradient(var(--ok) var(--open),var(--closed) var(--open) var(--occupied),var(--pending) var(--occupied)); border-radius:50%; width:160px; aspect-ratio:1; padding:19px; flex:none }
 .ring div { border-radius:50%; background:white; height:100%; display:grid; text-align:center; align-content:center; color:var(--muted); font-size:12px; gap:5px }
 .legend { display:grid; gap:18px; min-width:146px; font-size:13px }
 .legend div { display:flex; gap:9px; align-items:center }
 .legend div:before { content:""; width:10px; height:10px; border-radius:4px; background:var(--ok) }
-.legend div:nth-child(2):before { background:var(--fail) }
+.legend div:nth-child(2):before { background:var(--closed) }
 .legend div:last-child:before { background:var(--pending) }
 .legend b { margin-left:auto }
 
 /* Bảng và biểu mẫu */
 .card,.transfer { padding:22px 24px; margin-bottom:20px }
 .transfer { width:min(420px,92vw); margin:auto; color:var(--ink) }
-.history { width:min(1060px,96vw) }
-.history .table-wrap { max-height:56vh }
-.history th { position:sticky; top:0 }
 .faculty { display:flex; align-items:center; gap:6px; min-width:185px }
 .faculty select { min-height:36px; padding:7px 8px; max-width:210px }
 .faculty button[hidden] { display:none }
-.term-list { margin-top:20px }
+section+section,.term-list { margin-top:20px }
+.form-grid+h2 { margin:24px 0 16px }
+.field select { max-width:100% }
+.page-head,.account { overflow-wrap:anywhere }
 .transfer p,.card p { margin:8px 0 16px }
 .transfer .alert { margin:12px 0 0 }
 .table-wrap { overflow-x:auto }
@@ -153,7 +153,6 @@ input,select { background:white; font-weight:400; padding:9px 12px; border:1px s
 input:focus,select:focus { border-color:var(--green); outline:3px solid #107a6120 }
 .check { display:flex; align-items:center; cursor:pointer }
 .check input { accent-color:var(--green); min-height:auto; width:17px; height:17px; margin:0 }
-.score-input { width:78px; min-height:36px; padding:7px 8px; text-align:right }
 .summary { margin-bottom:18px; gap:24px; font-size:13px }
 .summary b { margin-left:6px; font-size:18px }
 .toasts { position:fixed; bottom:20px; right:20px; display:grid; gap:8px; max-width:min(380px,90vw); pointer-events:none }
